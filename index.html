@@ -1,0 +1,2537 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GUARDUP · Protótipo Interativo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#141416; --bg-deep:#090909; --card:#1a1a1a; --card2:#1c1c1e; --card3:#232326;
+  --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14); --line3:rgba(255,255,255,.2);
+  --red:#ff2e2e; --red-soft:#ff544a; --red-dark:#280808; --red-tint:rgba(255,46,46,.14);
+  --white:#fff; --txt:#e5e5e5; --grey:#a3a3a3; --grey2:#737373; --muted:#aca5a5;
+  --gold:#f99d29; --blue:#2563eb; --blue-dark:#0e1b33; --brown:#794a0f; --purple:#7c3aed; --green:#22c55e;
+  --font:'Space Grotesk',system-ui,sans-serif; --display:'Barlow Condensed','Arial Narrow',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:#0b0b0c}
+body{font-family:var(--font);color:var(--white);background:var(--bg);-webkit-font-smoothing:antialiased;min-height:100vh}
+button,input,textarea,select{font:inherit;color:inherit;background:none;border:0}
+button{cursor:pointer}
+input,textarea,select{outline:none}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+img{display:block;max-width:100%}
+
+/* App Shell */
+.app{
+  position:relative;max-width:430px;min-height:100vh;margin:0 auto;background:var(--bg);
+  display:flex;flex-direction:column;overflow-x:clip;
+}
+.screen{display:none;flex-direction:column;flex:1;min-height:100vh}
+.screen.active{display:flex}
+.screen.has-nav{padding-bottom:calc(65px + 20px + env(safe-area-inset-bottom))}
+.screen.has-sticky-cta{padding-bottom:108px}
+.screen.fullscreen{background:var(--bg-deep);min-height:100vh}
+
+/* Status bar */
+.status{height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-weight:700;font-size:13px;flex:none}
+.status .conn{display:flex;gap:5px;align-items:center;font-size:16px}
+
+/* Headers */
+.top{height:62px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:.5px solid rgba(186,184,184,.35);background:var(--bg);flex:none}
+.top .left,.top .right{display:flex;align-items:center}
+.top .left{gap:11px;flex:1}
+.top .right{gap:8px;flex:1;justify-content:flex-end}
+.top-sub{height:58px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:.5px solid rgba(186,184,184,.28);background:var(--bg);flex:none}
+.top-sub .nav-btn{width:40px;height:40px;display:grid;place-items:center;font-size:22px;color:#fff;border-radius:10px}
+.top-sub .nav-btn:hover{background:rgba(255,255,255,.06)}
+.top-sub .screen-title{font-size:20px;font-weight:400;letter-spacing:3px;text-transform:uppercase;text-align:center;flex:1}
+.top-sub .screen-title.compact{font-family:var(--display);font-weight:800;font-size:24px;letter-spacing:.3px;text-transform:none}
+.top-sub .screen-sub{display:block;font-size:12px;letter-spacing:0;text-transform:none;color:var(--grey);margin-top:1px}
+.top-sub .txt-btn{font-size:14px;font-weight:500;padding:8px 4px;min-width:64px;text-align:left}
+.top-sub .txt-btn.save{color:var(--red);font-weight:700;text-align:right}
+
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:linear-gradient(135deg,#3b3b44,#1f1f24);border:2px solid var(--blue);flex:none;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar.clickable{cursor:pointer;transition:transform .15s}
+.avatar.clickable:active{transform:scale(.95)}
+.streak{height:30px;display:flex;align-items:center;gap:4px;padding:5px 11px 5px 12px;border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.05);font-weight:700;font-size:16px;text-shadow:0 1px 2px #00000080}
+.streak .i{color:var(--red-soft);font-size:18px}
+.icon-btn{width:36px;height:36px;display:grid;place-items:center;font-size:20px;color:#fff;border-radius:8px}
+.icon-btn:hover{background:rgba(255,255,255,.06)}
+.logo{width:43px;height:29px;flex:none}
+
+/* Weekly check-in */
+.feed-week{padding:16px 16px 20px}
+.week-title{display:flex;align-items:center;gap:6px;padding:0 2px;margin-bottom:12px;font-size:12px;color:var(--txt);text-shadow:0 1px 2px #00000080}
+.week-title .i{color:var(--red);font-size:13px}
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.day{flex:1 0 0;min-width:48px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:9px 7px;border:1px solid var(--line);border-radius:8px;opacity:.75}
+.day small{font-size:9px;font-weight:700;letter-spacing:-.225px;text-transform:uppercase;color:var(--grey);line-height:13.5px}
+.day b{font-size:16px;line-height:16px;color:#d4d4d4;text-shadow:0 1px 2px #00000080}
+.day .dot{width:6px;height:6px;border-radius:50%;background:#737373;margin-bottom:4px}
+.day.done{background:var(--red-dark);border-color:var(--red);opacity:1}
+.day.done b{color:#fff}
+.day.done .i{color:#fff;font-size:11px;stroke-width:3}
+
+/* Post cards */
+.posts{display:flex;flex-direction:column;gap:12px;padding:0 16px 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:16px}
+.card header{display:flex;align-items:center;gap:9px}
+.card .who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.card .who b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .who span{font-size:12px;color:var(--grey);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card header>.i{font-size:22px;color:var(--white)}
+.media{position:relative;height:310px;border-radius:12px;overflow:hidden;box-shadow:0 4px 4px #00000040;background:#17171a}
+.media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.media.gold::after{content:"";position:absolute;inset:0;background:linear-gradient(-44deg,rgba(255,255,255,.18) 2%,rgba(153,153,153,0) 99%);pointer-events:none}
+.tag{position:absolute;right:14px;bottom:14px;z-index:1;padding:6px 10px;border:1px solid #ffffff24;border-radius:8px;font-size:12px;background:rgba(20,20,22,.45);backdrop-filter:blur(4px)}
+.body{display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:20px;color:var(--txt)}
+.body h3{font-size:14px;font-weight:700;color:#fff}
+.body p{font-weight:400}
+.rows{display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:normal;margin-top:2px}
+.rows div{display:flex;justify-content:space-between;gap:12px}
+.rows span{color:var(--grey)}
+.rows b{color:#fff;text-align:right}
+.rows b.gold{color:var(--gold)}
+.metrics{display:flex;gap:36px}
+.metric{display:flex;flex-direction:column;gap:6px}
+.metric strong{display:flex;align-items:center;gap:6px;font-family:var(--display);font-weight:900;font-size:20px;line-height:1}
+.metric strong .i{font-size:15px;color:var(--red-soft)}
+.metric small{font-size:10px;color:var(--grey);letter-spacing:.02em}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{padding:7px 10px;border:1px solid #ffffff24;border-radius:100px;font-size:12px}
+.actions{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px;font-size:12px;color:var(--grey)}
+.actions .grp{display:flex;align-items:center;gap:6px}
+.actions .grp+.grp{gap:16px}
+.actions .i{font-size:16px}
+.actions .oss{display:flex;align-items:center;gap:6px;color:var(--grey);transition:color .2s}
+.actions .oss.on{color:var(--red)}
+.actions .oss .oss-flame{width:13px;height:15px;fill:currentColor;stroke:none;transition:transform .2s}
+.actions .oss.anim .oss-flame{animation:beltFlame .75s ease forwards}
+@keyframes beltFlame{
+  0%{color:#a3a3a3;transform:scale(1)}
+  25%{color:#2563eb;transform:scale(1.25)}
+  50%{color:#794a0f;transform:scale(1.15)}
+  75%{color:#6b4c9a;transform:scale(1.25)}
+  100%{color:#ff2e2e;transform:scale(1)}
+}
+.actions .save-btn.saved{color:var(--red)}
+.actions .save-btn.saved .i{fill:currentColor}
+
+/* Dock: speed dial + bottom nav */
+.dock{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:430px;pointer-events:none;z-index:30}
+.dock.hidden{display:none}
+.dock>*{pointer-events:auto}
+.nav{height:calc(65px + env(safe-area-inset-bottom));padding:10px 24px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:.5px solid rgba(186,184,184,.35);display:flex;justify-content:space-around;align-items:center}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:500;letter-spacing:.4px;color:#989898;text-shadow:0 1px 2px #00000080;min-width:64px}
+.nav button .i{font-size:22px}
+.nav button.on{color:var(--red-soft)}
+.dial{position:absolute;right:18px;bottom:calc(65px + 20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.dial.hidden{display:none}
+.fab{width:56px;height:56px;border-radius:50%;background:var(--red);border:2px solid var(--red);display:grid;place-items:center;font-size:24px;color:#fff;filter:drop-shadow(0 4px 12px #ff544a8c);transition:transform .2s,background .2s,border-color .2s}
+.fab .i{stroke-width:2.5}
+.dial.open .fab{transform:rotate(45deg);background:#2d2d32;border-color:#2d2d32;filter:none}
+.opts{display:flex;flex-direction:column;align-items:flex-end;gap:10px;margin-bottom:6px;visibility:hidden;pointer-events:none}
+.dial.open .opts{visibility:visible;pointer-events:auto}
+.opt{display:flex;align-items:center;gap:12px;opacity:0;transform:translateY(12px);transition:opacity .2s,transform .2s;cursor:pointer}
+.dial.open .opt{opacity:1;transform:none}
+.dial.open .opt:nth-child(1){transition-delay:.05s}
+.opt span{padding:7px 14px;border:1px solid var(--c);border-radius:8px;background:#2d2d32;font-size:12px;letter-spacing:.3px;box-shadow:0 10px 20px rgba(0,0,0,.35);text-shadow:0 1px 2px #00000080}
+.opt .opt-ic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:var(--c);border:1px solid var(--line);box-shadow:0 4px 24px var(--glow)}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s;z-index:25}
+.scrim.on{opacity:1;pointer-events:auto}
+
+/* ==================== PROFILE ==================== */
+.prof-head{padding:20px 16px 14px;display:flex;flex-direction:column;gap:16px}
+.prof-top{display:flex;align-items:center;gap:16px}
+.prof-av-wrap{position:relative;width:86px;height:86px;flex:none}
+.prof-av{width:86px;height:86px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.15);background:#1f1f24}
+.prof-av img{width:100%;height:100%;object-fit:cover}
+.belt-pill{position:absolute;bottom:0;left:50%;transform:translateX(-50%);background:var(--blue);height:14px;min-width:28px;padding:0 5px;border-radius:3px;display:flex;align-items:center;justify-content:center;gap:2px;border:1.5px solid var(--bg)}
+.belt-pill i{width:2.5px;height:8px;background:#fff;border-radius:1px;display:block}
+.prof-id{min-width:0}
+.prof-id .handle{font-size:12px;color:var(--muted)}
+.prof-id h1{font-family:var(--display);font-weight:900;font-size:38px;line-height:.95;letter-spacing:.5px;text-transform:uppercase;margin:2px 0 4px}
+.prof-id .grade{font-size:12px;color:var(--txt)}
+.prof-stats{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px}
+.prof-stats b{font-weight:700;font-size:15px;margin-right:4px}
+.prof-stats span{color:var(--grey);font-size:12px}
+.prof-bio{font-size:13px;line-height:1.45;color:var(--txt)}
+.prof-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-outline{height:40px;border-radius:8px;border:1px solid var(--line2);background:var(--card);display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:600;color:#fff}
+.btn-outline:hover{border-color:rgba(255,255,255,.28)}
+.btn-outline .i{font-size:15px}
+
+.prof-tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);margin-top:4px}
+.prof-tabs button{padding:10px 4px 12px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--grey);position:relative}
+.prof-tabs button .i{font-size:19px}
+.prof-tabs button.on{color:#fff;font-weight:600}
+.prof-tabs button.on .i{color:var(--red)}
+.prof-tabs button.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.5px;background:var(--red)}
+
+.prof-body{padding:20px 16px 24px;display:flex;flex-direction:column;gap:14px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.sec-head h2{font-family:var(--display);font-weight:900;font-size:26px;line-height:1.05;letter-spacing:.3px;text-transform:uppercase}
+.sec-head .yr{font-size:12px;color:var(--grey)}
+.sec-sub{font-size:12px;color:var(--grey);margin-top:-8px}
+
+/* Profile: Conquistas */
+.conq-summary{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;justify-content:space-between}
+.conq-summary div{display:flex;flex-direction:column;gap:2px}
+.conq-summary b{font-family:var(--display);font-weight:900;font-size:32px;line-height:1}
+.conq-summary span{font-size:11px;color:var(--grey)}
+.conq-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;gap:14px;align-items:center}
+.conq-card img{width:88px;height:88px;border-radius:10px;object-fit:cover;flex:none}
+.conq-info{min-width:0;display:flex;flex-direction:column;gap:4px}
+.conq-info h3{font-family:var(--display);font-weight:800;font-size:21px;line-height:1.05}
+.conq-info p{font-size:12px;color:var(--txt)}
+.conq-info small{font-size:11px;color:var(--grey)}
+.prof-foot{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--grey);padding-top:6px}
+.prof-foot .i{color:var(--red);font-size:16px}
+
+/* Profile: Progresso */
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.kpi .i{font-size:18px;color:var(--red)}
+.kpi b{font-family:var(--display);font-weight:900;font-size:34px;line-height:1;margin-top:4px}
+.kpi .lbl{font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--txt)}
+.kpi small{font-size:11px;color:var(--grey)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.panel-top{display:flex;align-items:center;justify-content:space-between}
+.panel-top h3{font-size:15px;font-weight:700}
+.panel-top span{font-size:10px;color:var(--grey);letter-spacing:.5px}
+.bars{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;align-items:end;height:130px;padding-top:16px}
+.bar-col{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bar-col b{font-size:12px;font-weight:500;color:var(--txt)}
+.bar-col .bar{width:100%;max-width:34px;border-radius:4px 4px 2px 2px;background:#7a2e2e}
+.bar-col.now .bar{background:var(--red)}
+.bar-col small{font-size:10px;color:var(--grey)}
+.panel-note{font-size:11px;line-height:1.45;color:var(--grey)}
+.seg-bar{display:flex;gap:3px;height:8px;border-radius:99px;overflow:hidden}
+.seg-bar span{display:block;border-radius:99px}
+.mode-list{display:flex;flex-direction:column;gap:10px}
+.mode-row{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.mode-row .l{display:flex;align-items:center;gap:8px}
+.mode-row .dot{width:8px;height:8px;border-radius:2px}
+.mode-row .r{display:flex;gap:14px;font-size:12px}
+.mode-row .r b{color:#fff}
+.mode-row .r span{color:var(--grey);width:32px;text-align:right}
+
+/* Profile: Check-ins */
+.badge-red-soft{background:var(--red-dark);color:var(--red-soft);border:1px solid rgba(255,46,46,.35);border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700}
+.cal-hint{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--grey)}
+.cal-hint::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red);flex:none}
+.cal-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.cal-head{display:flex;align-items:baseline;justify-content:space-between}
+.cal-head h3{font-family:var(--display);font-weight:900;font-size:24px;letter-spacing:.3px}
+.cal-head h3 span{color:var(--grey);font-weight:700;margin-left:4px}
+.cal-head small{font-size:11px;color:var(--grey)}
+.cal-wds,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.cal-wds span{font-size:10px;color:var(--grey);padding-bottom:4px}
+.cal-cell{aspect-ratio:1/1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:#666;position:relative;overflow:hidden}
+.cal-cell.has-photo{color:#fff;font-weight:700;cursor:pointer;border:1px solid var(--line2)}
+.cal-cell.has-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.58)}
+.cal-cell.has-photo span{position:relative;z-index:1;text-shadow:0 1px 3px #000}
+.cal-cell.has-photo::after{content:"";position:relative;z-index:1;width:4px;height:4px;border-radius:50%;background:var(--red);margin-top:2px}
+.cal-cell.today{border:1.5px solid var(--red)}
+
+/* Profile: Galeria */
+.gal-meta{display:flex;align-items:center;justify-content:space-between;font-size:10px;letter-spacing:.5px;color:var(--grey)}
+.gal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gal-item{position:relative;aspect-ratio:1/1;border-radius:8px;overflow:hidden;background:#1c1c1e;cursor:pointer}
+.gal-item img{width:100%;height:100%;object-fit:cover}
+.gal-item span{position:absolute;left:6px;bottom:6px;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.68);font-size:10px;font-weight:600;color:#fff}
+
+/* ==================== FORMS (Editar Perfil / Postar Treino / Conquista) ==================== */
+.form-wrap{padding:16px;display:flex;flex-direction:column;gap:14px}
+.field{display:flex;flex-direction:column;gap:7px}
+.field label{font-size:12px;color:var(--grey);font-weight:500}
+.field .inp-box{
+  background:var(--card);border:1px solid var(--line2);border-radius:10px;
+  min-height:50px;padding:12px 14px;display:flex;align-items:center;gap:10px;
+}
+.field .inp-box:focus-within{border-color:rgba(255,46,46,.65)}
+.field .inp-box.invalid{border-color:var(--red);background:rgba(255,46,46,.08)}
+.field .err-msg{font-size:11px;color:var(--red-soft);display:none}
+.field .err-msg.show{display:block}
+.field label .opt-lbl{color:var(--grey2);font-weight:400}
+.field input,.field textarea,.field select{width:100%;font-size:14px;color:#fff}
+.field select option{background:#1a1a1a;color:#fff}
+.field textarea{resize:none;line-height:1.45;min-height:76px}
+.field .inp-box .i{font-size:18px;color:var(--grey)}
+.field .hint{font-size:11px;color:var(--grey)}
+.field-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bio-count{text-align:right;font-size:11px;color:var(--grey);margin-top:4px}
+.photo-preview{width:100%;height:176px;border-radius:12px;overflow:hidden;background:#1a1a1a}
+.photo-preview.short{height:140px}
+.photo-preview img{width:100%;height:100%;object-fit:cover}
+.change-photo-btn{align-self:center;display:flex;align-items:center;gap:8px;color:var(--red);font-size:13px;font-weight:700;padding:8px 12px}
+.conq-chips{display:flex;flex-wrap:wrap;gap:8px}
+.conq-chip{padding:8px 12px;border-radius:999px;border:1px solid var(--line2);background:var(--card);font-size:12px;color:var(--grey)}
+.conq-chip.on{border-color:var(--red);background:var(--red-dark);color:#fff;font-weight:700}
+
+.sticky-cta{
+  position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:430px;
+  padding:14px 16px calc(18px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(40,8,8,.85),#141416);border-top:1px solid rgba(255,46,46,.22);z-index:20;
+}
+.btn-primary{
+  width:100%;height:52px;border-radius:10px;background:var(--red);color:#fff;
+  display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;font-weight:700;
+}
+.btn-primary.blue{background:var(--blue)}
+.btn-secondary{
+  width:100%;height:50px;border-radius:10px;background:var(--card3);border:1px solid var(--line2);color:#fff;
+  display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;font-weight:700;
+}
+.btn-ghost{width:100%;height:42px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:var(--txt)}
+
+/* ==================== CAMERA & PREVIEW ==================== */
+.cam-stage{position:relative;flex:1;min-height:100vh;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:#090909}
+.cam-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam-top{position:relative;z-index:2;background:rgba(0,0,0,.4)}
+.cam-bar{height:58px;padding:0 16px;display:flex;align-items:center;justify-content:space-between}
+.cam-bar .title{font-size:20px;letter-spacing:3px;text-align:center;flex:1}
+.cam-bar .sub{display:block;font-size:12px;letter-spacing:0;color:#ddd}
+.cam-bottom{position:relative;z-index:2;background:rgba(9,9,9,.86);padding:18px 32px calc(32px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:18px}
+.cam-mode{font-size:12px;font-weight:700;letter-spacing:2px;color:var(--red)}
+.cam-ctrls{width:100%;display:flex;align-items:center;justify-content:space-between}
+.cam-side{display:flex;flex-direction:column;align-items:center;gap:7px;width:64px;font-size:11px;color:#fff}
+.cam-thumb{width:46px;height:46px;border-radius:8px;overflow:hidden;border:1px solid var(--line2)}
+.cam-thumb img{width:100%;height:100%;object-fit:cover}
+.cam-flip{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:22px}
+.shutter{width:78px;height:78px;border-radius:50%;border:3px solid #fff;display:grid;place-items:center}
+.shutter span{width:62px;height:62px;border-radius:50%;background:var(--red);display:block;transition:transform .1s}
+.shutter:active span{transform:scale(.9)}
+
+.preview-sheet{
+  position:relative;z-index:2;background:var(--card);border-top:1px solid var(--line2);
+  border-radius:20px 20px 0 0;padding:12px 16px calc(24px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:12px;
+}
+.sheet-handle{width:38px;height:4px;border-radius:99px;background:#777;align-self:center;margin-bottom:2px}
+.preview-sheet h2{font-family:var(--display);font-weight:800;font-size:26px;line-height:1.05}
+.preview-sheet p{font-size:12px;color:var(--grey);margin-top:-6px}
+
+/* Fullscreen Gallery Viewer */
+.viewer-bar{height:54px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.viewer-img-wrap{flex:1;display:flex;align-items:center;justify-content:center;position:relative;background:#090909;min-height:420px}
+.viewer-img-wrap img{width:100%;max-height:520px;object-fit:cover}
+.viewer-arrow{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;font-size:20px}
+.viewer-arrow.prev{left:10px}
+.viewer-arrow.next{right:10px}
+.viewer-caption{padding:20px 22px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.viewer-author{display:flex;align-items:center;gap:10px}
+.viewer-author img{width:36px;height:36px;border-radius:50%;object-fit:cover}
+.viewer-author b{display:block;font-size:13px}
+.viewer-author small{font-size:11px;color:var(--muted)}
+.viewer-caption p{font-size:14px;line-height:1.45}
+
+/* ==================== MAPA ==================== */
+.map-controls{padding:10px 16px;display:flex;flex-direction:column;gap:10px;background:var(--bg);flex:none}
+.search-row{display:flex;gap:8px}
+.search-box{flex:1;height:44px;background:var(--card);border:1px solid var(--line2);border-radius:8px;padding:0 12px;display:flex;align-items:center;gap:8px}
+.search-box .i{color:var(--grey);font-size:16px}
+.search-box input{width:100%;font-size:12px;color:#fff}
+.search-box input::placeholder{color:#ccc}
+.filter-btn{width:42px;height:44px;background:var(--card);border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;font-size:18px}
+.filter-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.filter-chip{padding:6px 12px;border-radius:8px;border:1px solid var(--line2);background:var(--card);font-size:11px;color:#fff;white-space:nowrap}
+.filter-chip.on{border-color:var(--red);background:var(--red-dark);color:#fff}
+
+.map-canvas{position:relative;flex:1;min-height:520px;background:#171719;overflow:hidden}
+.map-svg{position:absolute;pointer-events:none}
+.map-lbl{position:absolute;font-size:10px;color:var(--grey);pointer-events:none;white-space:nowrap}
+.map-lbl.hood{font-size:11px;letter-spacing:1px}
+.map-badge{position:absolute;top:14px;left:16px;z-index:4;background:rgba(26,26,26,.92);border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:7px;font-size:11px}
+.map-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red)}
+.map-pin{
+  position:absolute;z-index:5;width:38px;height:38px;border-radius:12px;background:var(--red);border:2px solid #171719;
+  display:grid;place-items:center;color:#fff;font-size:19px;transform:translate(-50%,-50%);transition:transform .15s,border-color .15s;
+}
+.map-pin.selected{width:46px;height:46px;border:3px solid #fff;box-shadow:0 6px 20px rgba(255,46,46,.5);z-index:6}
+.map-pin-tag{
+  position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);
+  background:#fff;color:#111;font-size:12px;font-weight:700;padding:5px 12px;border-radius:10px;white-space:nowrap;
+  box-shadow:0 4px 12px rgba(0,0,0,.4);display:none;
+}
+.map-pin.selected .map-pin-tag{display:block}
+.user-loc{position:absolute;left:37%;top:67%;transform:translate(-50%,-50%);width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;pointer-events:none;z-index:3}
+.user-loc i{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #2b2b30;display:block}
+.map-locate{position:absolute;left:16px;bottom:20px;z-index:5;width:42px;height:42px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:18px}
+
+/* Dojo Sheet (overlay inside Map) */
+.dojo-sheet{
+  position:absolute;left:12px;right:12px;bottom:12px;z-index:10;
+  background:var(--card);border:1px solid var(--line2);border-radius:18px;padding:12px 16px 16px;
+  display:none;flex-direction:column;gap:12px;box-shadow:0 16px 40px rgba(0,0,0,.7);
+}
+.dojo-sheet.open{display:flex}
+.dojo-head{display:flex;justify-content:space-between;align-items:flex-start}
+.dojo-eyebrow{font-size:10px;letter-spacing:.7px;color:var(--grey);text-transform:uppercase}
+.dojo-title{font-family:var(--display);font-weight:900;font-size:32px;line-height:1;margin-top:4px}
+.dojo-meta{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--txt)}
+.dojo-stars{display:flex;align-items:center;gap:4px}
+.dojo-addr{display:flex;gap:8px;font-size:12px;line-height:1.4;color:var(--txt)}
+.dojo-addr .i{color:var(--grey);font-size:16px;margin-top:2px}
+.dojo-box{background:#131315;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;align-items:center;gap:12px}
+.dojo-box .i{font-size:20px;color:var(--grey)}
+.dojo-box small{display:block;font-size:10px;color:var(--grey);letter-spacing:.4px}
+.dojo-box b{font-size:14px}
+
+/* Lista de Treinos */
+.sched-wrap{padding:16px;display:flex;flex-direction:column;gap:12px}
+.sched-dojo-title{font-family:var(--display);font-weight:900;font-size:34px;line-height:1}
+.sched-loc{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--grey)}
+.sched-h{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.sched-h h2{font-family:var(--display);font-weight:900;font-size:30px;line-height:1}
+.sched-subrow{display:flex;justify-content:space-between;font-size:12px;margin-top:-4px}
+.sched-subrow b{color:#fff}
+.sched-subrow span{color:var(--grey)}
+.profile-pill{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--txt)}
+.sched-card{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;
+  display:flex;flex-direction:column;gap:10px;text-align:left;width:100%;transition:border-color .15s;
+}
+.sched-card:hover{border-color:var(--line3)}
+.sched-top{display:flex;align-items:center;justify-content:space-between;font-size:11px}
+.sched-kind{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.4px}
+.badge-om{background:#fff;color:#111;font-weight:800;font-size:11px;padding:2px 7px;border-radius:6px}
+.badge-n{background:#2d2d32;color:#d4d4d4;font-weight:800;font-size:11px;padding:2px 8px;border-radius:6px}
+.sched-slots{color:var(--grey)}
+.sched-main{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sched-left{display:flex;align-items:center;gap:12px}
+.belt-bar{width:4px;height:36px;border-radius:2px;flex:none}
+.sched-left b{display:block;font-size:16px;margin-bottom:3px}
+.sched-time{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--txt)}
+.sched-time span{color:var(--grey)}
+.sched-legend{display:flex;gap:16px;font-size:11px;color:var(--grey);padding-top:4px}
+.sched-legend b{color:#ccc;margin-right:4px}
+
+/* ==================== TIMER ==================== */
+.timer-wrap{padding:14px 16px 20px;display:flex;flex-direction:column;gap:14px}
+.timer-top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.seg-ctrl{display:flex;background:var(--card);border:1px solid var(--line2);border-radius:10px;padding:3px;gap:2px}
+.seg-ctrl button{padding:7px 14px;border-radius:7px;font-size:12px;font-weight:700;color:var(--grey);letter-spacing:.3px}
+.seg-ctrl button.on{background:var(--red);color:#fff}
+.gi-pills{display:flex;gap:6px}
+.gi-pills button{padding:7px 14px;border-radius:8px;border:1px solid var(--line2);background:var(--card);font-size:12px;color:var(--grey)}
+.gi-pills button.on{border-color:var(--red);background:var(--red-dark);color:#fff;font-weight:600}
+
+.timer-card{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 16px 16px;
+  display:flex;flex-direction:column;align-items:center;gap:18px;
+}
+.ring-box{position:relative;width:236px;height:236px;display:grid;place-items:center}
+.ring-svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring-track{fill:none;stroke:#2d2d32;stroke-width:11}
+.ring-prog{fill:none;stroke:var(--red);stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .35s linear,stroke .25s}
+.ring-prog.ready{stroke:#682b2b}
+.ring-prog.paused{stroke:#7a2e2e}
+.ring-prog.rest{stroke:var(--blue);filter:drop-shadow(0 0 10px rgba(37,99,235,.55))}
+.ring-prog.combat{stroke:var(--red);filter:drop-shadow(0 0 10px rgba(255,46,46,.55))}
+.ring-center{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.state-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.8px;background:#26262a;border:1px solid var(--line2);color:#fff}
+.state-pill i{width:6px;height:6px;border-radius:50%;background:var(--red);display:block}
+.state-pill.combat{background:var(--red-dark);border-color:rgba(255,46,46,.5);color:var(--red-soft)}
+.state-pill.paused i{background:var(--grey)}
+.state-pill.rest{background:var(--blue-dark);border-color:rgba(37,99,235,.6);color:#60a5fa}
+.state-pill.rest i{background:#3b82f6}
+.clock-num{font-family:var(--display);font-weight:900;font-size:66px;line-height:.95;letter-spacing:1px}
+.clock-num.paused{color:#d4d4d4}
+.clock-round{font-size:12px;font-weight:700;letter-spacing:.6px;color:#fff;margin-top:2px}
+.clock-next{font-size:11px;color:var(--grey)}
+
+.round-progress{width:100%;display:flex;flex-direction:column;gap:8px}
+.round-progress-top{display:flex;justify-content:space-between;font-size:11px;color:var(--grey);font-weight:600;letter-spacing:.3px}
+.round-bars{display:flex;gap:6px}
+.round-bars span{flex:1;height:5px;border-radius:99px;background:#2d2d32}
+.round-bars span.done{background:#7a2e2e}
+.round-bars span.active{background:var(--red)}
+.round-bars span.rest{background:var(--blue)}
+
+.timer-ctrls{display:grid;grid-template-columns:52px 1fr 52px;gap:10px;align-items:center}
+.sq-btn{height:52px;border-radius:12px;background:var(--card);border:1px solid var(--line2);display:grid;place-items:center;font-size:20px;color:#fff}
+.sq-btn:disabled{opacity:.4;cursor:default}
+.param-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.param-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.param-card.hl-red{border-color:rgba(255,46,46,.5)}
+.param-card.hl-blue{border-color:rgba(37,99,235,.65)}
+.param-card small{font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--grey)}
+.param-card.hl-red small{color:var(--red)}
+.param-card.hl-blue small{color:#60a5fa}
+.param-card b{font-family:var(--display);font-weight:900;font-size:28px;line-height:1.05}
+.param-card span{font-size:11px;color:var(--grey)}
+
+.toggle-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.toggle-left{display:flex;align-items:center;gap:12px}
+.toggle-left .i{font-size:19px;color:var(--red)}
+.toggle-left b{display:block;font-size:13px;margin-bottom:2px}
+.toggle-left small{font-size:11px;color:var(--grey)}
+.switch{width:44px;height:25px;border-radius:99px;background:#3a3a40;position:relative;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch.on{background:var(--red)}
+.switch.on::after{transform:translateX(19px)}
+
+.preset-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.preset-row.four{grid-template-columns:repeat(4,1fr)}
+.preset-btn{height:38px;border-radius:10px;border:1px solid var(--line2);background:var(--card);font-size:12px;color:var(--grey);font-weight:500}
+.preset-btn.on{border-color:var(--red);background:var(--red-dark);color:#fff;font-weight:700}
+
+.finish-btn{width:100%;height:46px;border-radius:12px;border:1px solid var(--line2);background:var(--card);display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:700}
+.finish-btn .i{color:var(--red)}
+
+/* Timer Config Steppers */
+.cfg-sec{font-size:11px;font-weight:700;letter-spacing:.7px;color:var(--grey);margin-top:4px}
+.stepper-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stepper-card b{display:block;font-size:14px;margin-bottom:2px}
+.stepper-card small{font-size:11px;color:var(--grey)}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:34px;height:34px;border-radius:8px;background:var(--card3);border:1px solid var(--line2);font-size:18px;display:grid;place-items:center}
+.stepper span{font-family:var(--display);font-weight:800;font-size:24px;min-width:54px;text-align:center}
+.est-bar{background:var(--red-dark);border:1px solid rgba(255,46,46,.45);border-radius:12px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.est-bar span{color:#d4b4b4;letter-spacing:.4px}
+.est-bar b{color:#fff;font-size:14px}
+
+/* Timer Complete */
+.done-hero{background:var(--card);border:1px solid rgba(255,46,46,.35);border-radius:18px;padding:28px 18px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.done-circle{width:70px;height:70px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-size:32px;box-shadow:0 0 32px rgba(255,46,46,.55)}
+.done-hero h2{font-family:var(--display);font-weight:900;font-size:36px;line-height:1;margin-top:6px}
+.done-hero p{font-size:13px;color:var(--grey)}
+.done-tags{display:flex;gap:8px;margin-top:4px}
+.done-tags span{padding:5px 12px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid var(--line2);background:#26262a}
+.done-tags span.red{border-color:var(--red);background:var(--red-dark)}
+.done-prog-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.done-prog-top{display:flex;justify-content:space-between;font-size:11px}
+.done-prog-top span{color:var(--grey);font-weight:600}
+.done-prog-top b{color:var(--red)}
+
+/* ==================== MODALS & BOTTOM SHEETS ==================== */
+.modal-backdrop{
+  position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;
+  display:none;align-items:center;justify-content:center;padding:16px;
+}
+.modal-backdrop.open{display:flex}
+.modal-backdrop.bottom{align-items:flex-end;padding:0}
+.modal-card{
+  width:100%;max-width:368px;background:#1d1d20;border:1px solid var(--line2);border-radius:20px;
+  padding:24px 20px;display:flex;flex-direction:column;gap:16px;position:relative;
+  box-shadow:0 24px 60px rgba(0,0,0,.75);
+}
+.modal-card.center{align-items:center;text-align:center}
+.modal-card.sheet{max-width:430px;border-radius:22px 22px 0 0;padding:12px 20px calc(24px + env(safe-area-inset-bottom));border-bottom:0}
+.glow-icon{width:72px;height:72px;border-radius:50%;border:1.5px solid rgba(255,46,46,.5);display:grid;place-items:center;position:relative;box-shadow:0 0 36px rgba(255,46,46,.3)}
+.glow-icon .inner{width:52px;height:52px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-size:26px}
+.glow-icon.outline .inner{background:var(--card2);border:1.5px solid var(--red);color:var(--red);font-weight:900;font-size:28px}
+.glow-icon.medal .inner{background:transparent;color:var(--red);font-size:34px}
+.glow-icon .mini-check{position:absolute;right:0;bottom:0;width:24px;height:24px;border-radius:50%;background:var(--red);border:2px solid #1d1d20;display:grid;place-items:center;font-size:12px}
+.modal-eyebrow{font-size:11px;font-weight:700;letter-spacing:1px;color:var(--red);text-transform:uppercase}
+.modal-eyebrow.muted{color:var(--grey)}
+.modal-title{font-family:var(--display);font-weight:900;font-size:32px;line-height:1.05}
+.modal-desc{font-size:13px;line-height:1.45;color:var(--txt)}
+.modal-info-box{width:100%;background:#131315;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;text-align:left;font-size:12px;line-height:1.4}
+.modal-info-box .i{font-size:18px;color:var(--grey);flex:none}
+.modal-top-row{width:100%;display:flex;align-items:center;justify-content:space-between}
+.shield-box{width:48px;height:48px;border-radius:12px;background:#2b2b31;display:grid;place-items:center;font-size:22px}
+.modal-btn-row{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-danger-outline{height:46px;border-radius:10px;border:1px solid rgba(255,46,46,.55);background:transparent;color:var(--red-soft);font-size:13px;font-weight:700}
+
+/* Check-in Preview Modal */
+.checkin-card{width:100%;max-width:368px;background:#1a1a1d;border:1px solid var(--line2);border-radius:18px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.8)}
+.checkin-top{padding:14px 16px;display:flex;align-items:center;justify-content:space-between}
+.checkin-top span{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.7px;color:var(--red)}
+.checkin-photo{width:100%;height:260px;object-fit:cover}
+.checkin-body{padding:18px 16px 20px;display:flex;flex-direction:column;gap:12px}
+.checkin-body h3{font-family:var(--display);font-weight:900;font-size:28px;line-height:1}
+.checkin-sub{font-size:12px;color:var(--grey);margin-top:-6px}
+.checkin-sec{display:flex;flex-direction:column;gap:4px}
+.checkin-sec small{font-size:10px;letter-spacing:.5px;color:var(--grey)}
+.checkin-sec p{font-size:13px;line-height:1.4}
+.checkin-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.checkin-tags span{padding:5px 12px;border-radius:6px;background:#3a1414;color:#f5c2c2;font-size:11px;font-weight:600}
+
+/* Share Profile Sheet */
+.share-head{display:flex;align-items:center;justify-content:center;position:relative;padding:4px 0 8px}
+.share-head h3{font-family:var(--display);font-weight:900;font-size:28px}
+.share-head .close-x{position:absolute;right:0;width:32px;height:32px;border-radius:50%;background:#2b2b30;display:grid;place-items:center;font-size:16px}
+.share-card{background:#131315;border:1px solid var(--line2);border-radius:16px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.share-brand{width:100%;display:flex;align-items:center;justify-content:space-between}
+.share-brand b{font-family:var(--display);font-style:italic;font-weight:900;font-size:18px;letter-spacing:.5px}
+.share-brand b em{font-style:italic;color:var(--red)}
+.share-brand small{font-size:9px;letter-spacing:1px;color:var(--muted)}
+.share-who{display:flex;align-items:center;gap:14px}
+.share-who img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid var(--blue)}
+.share-who h4{font-family:var(--display);font-weight:900;font-size:32px;line-height:.95;text-transform:uppercase}
+.share-who .h{font-size:12px;color:var(--muted)}
+.share-who .g{display:flex;align-items:center;gap:6px;font-size:11px;margin-top:2px}
+.share-who .g i{width:14px;height:5px;border-radius:1px;background:var(--blue);display:inline-block}
+.share-hl{width:100%;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:14px;font-size:11px;font-weight:500}
+.share-hl .sep{width:1px;height:14px;background:var(--line2)}
+.qr-wrap{width:142px;height:142px;background:#fff;padding:10px;border-radius:4px;display:grid;place-items:center}
+.share-tagline{font-size:11px;color:var(--grey)}
+.share-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.share-act{height:54px;border-radius:12px;background:#252529;display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;font-weight:600;padding:0 12px}
+.share-act.red{background:var(--red)}
+.share-act.copied{background:#1d3b27;border:1px solid var(--green);color:#86efac}
+.share-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.share-soc{background:#252529;border-radius:12px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11px;text-align:center}
+.share-soc .ic{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:16px}
+
+/* Toast */
+.toast{
+  position:fixed;left:50%;top:22px;transform:translate(-50%,-18px);
+  background:#232328;border:1px solid var(--line2);color:#fff;font-size:12px;font-weight:600;
+  padding:10px 16px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.6);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:90;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (min-width:500px){
+  body{padding:20px 0}
+  .app{min-height:852px;border-radius:32px;border:1px solid var(--line2);box-shadow:0 24px 80px rgba(0,0,0,.65)}
+  .screen{min-height:852px}
+}
+</style>
+</head>
+<body>
+
+<!-- Shared SVG Icon Sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></symbol>
+  <symbol id="trophy" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+  <symbol id="medal" viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15M11 12 5.12 2.2M13 12l5.88-9.8M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/></symbol>
+  <symbol id="msg-circle" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+  <symbol id="msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="msgs" viewBox="0 0 24 24"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></symbol>
+  <symbol id="bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+  <symbol id="oss-flame" viewBox="0 0 13 15"><path d="M0 9.16667C0 7.70833 0.338542 6.40972 1.01562 5.27083C1.69271 4.13194 2.4375 3.17361 3.25 2.39583C4.0625 1.61806 4.80729 1.02431 5.48438 0.614583C6.16146 0.204861 6.5 0 6.5 0C6.5 0 6.26979 1.15278 6.89271 2.26389C7.51562 3.375 8.51771 3.76389 9.75 3.125C9.75 3.125 10.224 3.57639 11.1719 4.47917C12.1198 5.38194 13 6.94444 13 9.16667C13 10.7639 12.4448 12.1354 11.3344 13.2812C10.224 14.4271 8.85625 15 7.23125 15C8.55833 14.3333 9.34375 13.3819 9.5875 12.1458C9.83125 10.9097 9.47917 9.6875 8.53125 8.47917C7.58333 7.27083 6.90625 6.44444 6.5 6C6.09375 6.44444 5.41667 7.27083 4.46875 8.47917C3.52083 9.6875 3.16875 10.9097 3.4125 12.1458C3.65625 13.3819 4.44167 14.3333 5.76875 15C4.14375 15 2.77604 14.4271 1.66563 13.2812C0.555208 12.1354 0 10.7639 0 9.16667ZM4.46875 11.4583C4.46875 12.0139 4.67188 12.4826 5.07812 12.8646C5.48438 13.2465 5.95833 13.4375 6.5 13.4375C7.04167 13.4375 7.51562 13.2465 7.92188 12.8646C8.32812 12.4826 8.53125 12.0139 8.53125 11.4583C8.53125 10.875 8.21979 10.1806 7.59687 9.375C6.97396 8.56944 6.60833 8.11111 6.5 8C6.39167 8.11111 6.02604 8.56944 5.40312 9.375C4.78021 10.1806 4.46875 10.875 4.46875 11.4583Z"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="cal-check" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="chev-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="chev-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="chev-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="timer" viewBox="0 0 24 24"><path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="map-pin-nav" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/><path d="M2 18.5 7 16m15 2.5L17 16M2 21h20"/></symbol>
+  <symbol id="zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+  <symbol id="settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></symbol>
+  <symbol id="pencil" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M5 21v-6M12 21V9M19 21V3"/></symbol>
+  <symbol id="activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+  <symbol id="sort" viewBox="0 0 24 24"><path d="m3 16 4 4 4-4M7 20V4M11 4h10M11 8h7M11 12h4"/></symbol>
+  <symbol id="camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="switch-cam" viewBox="0 0 24 24"><path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/><circle cx="12" cy="12" r="3"/><path d="m18 22-3-3 3-3M6 2l3 3-3 3"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="instagram" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></symbol>
+  <symbol id="users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+  <symbol id="locate" viewBox="0 0 24 24"><path d="M2 12h3M19 12h3M12 2v3M12 19v3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+  <symbol id="shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="shield-alert" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="skip" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></symbol>
+  <symbol id="vol" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+</svg>
+
+<div class="app" id="app">
+
+  <!-- ==================== 1. FEED ==================== -->
+  <section class="screen has-nav active" id="screen-feed" data-nav="feed" data-fab="true">
+    <div class="status" aria-hidden="true">
+      <span>9:41</span>
+      <span class="conn">
+        <svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="2" y="15" width="3.5" height="6" rx="1"/><rect x="7.5" y="11" width="3.5" height="10" rx="1"/><rect x="13" y="7" width="3.5" height="14" rx="1"/><rect x="18.5" y="3" width="3.5" height="18" rx="1"/></svg>
+        <svg class="i" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 17a5 5 0 0 1 6 0"/></svg>
+        <svg viewBox="0 0 24 16" width="24" height="16"><rect x=".5" y=".5" width="20" height="15" rx="4" fill="none" stroke="#fff" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="11" rx="2.5" fill="#fff"/><rect x="22" y="5.5" width="1.6" height="5" rx=".8" fill="#fff" opacity=".5"/></svg>
+      </span>
+    </div>
+    <div class="top">
+      <div class="left">
+        <button class="avatar clickable" onclick="goTo('profile')" aria-label="Abrir perfil">
+          <img src="assets/avatar-rafaela.png" alt="Rafaela">
+        </button>
+        <div class="streak" title="Sequência"><svg class="i"><use href="#flame"/></svg>14</div>
+      </div>
+      <img class="logo" src="assets/logo.svg" alt="GUARDUP">
+      <div class="right">
+        <button class="icon-btn" onclick="toast('Mensagens diretas em breve')" aria-label="Mensagens"><svg class="i"><use href="#msg"/></svg></button>
+        <button class="icon-btn" onclick="toast('Sem novas notificações')" aria-label="Notificações"><svg class="i"><use href="#bell"/></svg></button>
+      </div>
+    </div>
+
+    <div class="feed-week">
+      <div class="week-title"><svg class="i"><use href="#cal"/></svg>SEMANA ATUAL · 3 TREINOS</div>
+      <div class="days">
+        <div class="day done"><small>Seg</small><b>23</b><svg class="i"><use href="#check"/></svg></div>
+        <div class="day done"><small>Ter</small><b>24</b><svg class="i"><use href="#check"/></svg></div>
+        <div class="day done"><small>Qua</small><b>25</b><svg class="i"><use href="#check"/></svg></div>
+        <div class="day"><small>Qui</small><b>26</b><i class="dot"></i></div>
+        <div class="day"><small>Sex</small><b>27</b><i class="dot"></i></div>
+        <div class="day"><small>Sáb</small><b>28</b><i class="dot"></i></div>
+      </div>
+    </div>
+
+    <div class="posts" id="feed-posts"></div>
+  </section>
+
+  <!-- ==================== 2. PERFIL (4 ABAS) ==================== -->
+  <section class="screen has-nav" id="screen-profile" data-nav="profile" data-fab="true">
+    <div class="status" aria-hidden="true">
+      <span>9:41</span>
+      <span class="conn">
+        <svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="2" y="15" width="3.5" height="6" rx="1"/><rect x="7.5" y="11" width="3.5" height="10" rx="1"/><rect x="13" y="7" width="3.5" height="14" rx="1"/><rect x="18.5" y="3" width="3.5" height="18" rx="1"/></svg>
+        <svg class="i" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 17a5 5 0 0 1 6 0"/></svg>
+        <svg viewBox="0 0 24 16" width="24" height="16"><rect x=".5" y=".5" width="20" height="15" rx="4" fill="none" stroke="#fff" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="11" rx="2.5" fill="#fff"/><rect x="22" y="5.5" width="1.6" height="5" rx=".8" fill="#fff" opacity=".5"/></svg>
+      </span>
+    </div>
+    <div class="top-sub">
+      <button class="nav-btn" onclick="goBack('feed')" aria-label="Voltar"><svg class="i"><use href="#chev-left"/></svg></button>
+      <span class="screen-title">PERFIL</span>
+      <button class="nav-btn" onclick="toast('Configurações em breve')" aria-label="Configurações"><svg class="i"><use href="#settings"/></svg></button>
+    </div>
+
+    <div class="prof-head">
+      <div class="prof-top">
+        <div class="prof-av-wrap">
+          <div class="prof-av"><img src="assets/avatar-rafaela.png" alt="Rafaela"></div>
+          <div class="belt-pill" aria-label="Faixa azul 2 graus"><i></i><i></i></div>
+        </div>
+        <div class="prof-id">
+          <div class="handle" id="prof-handle">@rafaela_bjj</div>
+          <h1 id="prof-name">RAFAELA</h1>
+          <div class="grade" id="prof-grade">Faixa azul · 2 graus</div>
+        </div>
+      </div>
+      <div class="prof-stats">
+        <div><b id="prof-checkins-count">20</b><span>check-ins</span></div>
+        <div><b>110</b><span>seguidores</span></div>
+        <div><b>150</b><span>seguindo</span></div>
+      </div>
+      <div class="prof-bio" id="prof-bio">Guardeira por essência. Constância por escolha. 🥋<br>Jiu-Jitsu · Faixa azul · Evoluindo a cada rola.</div>
+      <div class="prof-btns">
+        <button class="btn-outline" onclick="openEditProfile()"><svg class="i"><use href="#pencil"/></svg>Editar Perfil</button>
+        <button class="btn-outline" onclick="openShareModal()"><svg class="i"><use href="#share"/></svg>Compartilhar Perfil</button>
+      </div>
+    </div>
+
+    <div class="prof-tabs" role="tablist">
+      <button class="on" data-ptab="conquistas" onclick="setProfileTab('conquistas')"><svg class="i"><use href="#trophy"/></svg>Conquistas</button>
+      <button data-ptab="progresso" onclick="setProfileTab('progresso')"><svg class="i"><use href="#chart"/></svg>Progresso</button>
+      <button data-ptab="checkins" onclick="setProfileTab('checkins')"><svg class="i"><use href="#activity"/></svg>Check-ins</button>
+      <button data-ptab="galeria" onclick="setProfileTab('galeria')"><svg class="i"><use href="#grid"/></svg>Galeria</button>
+    </div>
+
+    <div class="prof-body" id="prof-body"></div>
+  </section>
+
+  <!-- ==================== 3. EDITAR PERFIL ==================== -->
+  <section class="screen" id="screen-edit-profile">
+    <div class="status" aria-hidden="true"><span>9:41</span><span class="conn"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="2" y="15" width="3.5" height="6" rx="1"/><rect x="7.5" y="11" width="3.5" height="10" rx="1"/><rect x="13" y="7" width="3.5" height="14" rx="1"/><rect x="18.5" y="3" width="3.5" height="18" rx="1"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 17a5 5 0 0 1 6 0"/></svg><svg viewBox="0 0 24 16" width="24" height="16"><rect x=".5" y=".5" width="20" height="15" rx="4" fill="none" stroke="#fff" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="11" rx="2.5" fill="#fff"/><rect x="22" y="5.5" width="1.6" height="5" rx=".8" fill="#fff" opacity=".5"/></svg></span></div>
+    <div class="top-sub">
+      <button class="txt-btn" onclick="goTo('profile')">Cancelar</button>
+      <span class="screen-title compact">Editar Perfil</span>
+      <button class="txt-btn save" onclick="saveProfile()">Salvar</button>
+    </div>
+    <div class="form-wrap">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0">
+        <div style="position:relative;width:96px;height:96px;border-radius:50%;overflow:hidden;border:2px solid var(--line2)">
+          <img src="assets/avatar-rafaela.png" alt="Rafaela" style="width:100%;height:100%;object-fit:cover;filter:brightness(.7)">
+          <button onclick="toast('Seletor de foto de perfil')" style="position:absolute;inset:0;display:grid;place-items:center;font-size:24px;color:#fff" aria-label="Alterar foto"><svg class="i"><use href="#camera"/></svg></button>
+        </div>
+        <button class="change-photo-btn" onclick="toast('Seletor de foto de perfil')">Alterar foto de perfil</button>
+      </div>
+      <div class="field"><label>Nome completo</label><div class="inp-box"><input id="ep-name" type="text"></div></div>
+      <div class="field"><label>Nome de usuário</label><div class="inp-box"><input id="ep-handle" type="text"></div></div>
+      <div class="field">
+        <label>Graduação / Faixa atual</label>
+        <div class="inp-box">
+          <select id="ep-grade">
+            <option value="Faixa Branca - 4º Grau">Faixa Branca - 4º Grau</option>
+            <option value="Faixa Azul - 2º Grau" selected>Faixa Azul - 2º Grau</option>
+            <option value="Faixa Roxa - 1º Grau">Faixa Roxa - 1º Grau</option>
+            <option value="Faixa Marrom - 1º Grau">Faixa Marrom - 1º Grau</option>
+            <option value="Faixa Preta">Faixa Preta</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Academia atual / Equipe</label>
+        <div class="inp-box"><svg class="i"><use href="#pin"/></svg><input id="ep-academy" type="text" value="Academia Faixa Coral"></div>
+      </div>
+      <div class="field">
+        <label>Categoria de peso</label>
+        <div class="inp-box">
+          <select id="ep-weight">
+            <option>Peso Pluma (-53,5kg)</option>
+            <option>Peso Pena (-58,5kg)</option>
+            <option selected>Peso Leve (-64kg)</option>
+            <option>Peso Médio (-69kg)</option>
+            <option>Peso Meio-Pesado (-74kg)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Bio</label>
+        <div class="inp-box" style="flex-direction:column;align-items:stretch">
+          <textarea id="ep-bio" maxlength="150" oninput="document.getElementById('ep-count').textContent=this.value.length+'/150'"></textarea>
+          <div class="bio-count" id="ep-count">101/150</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Links / Redes sociais</label>
+        <div class="inp-box"><svg class="i"><use href="#link"/></svg><input id="ep-link" type="text" value="instagram.com/rafaela_bjj"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. GALERIA TELA CHEIA ==================== -->
+  <section class="screen fullscreen" id="screen-gallery-view">
+    <div class="status" aria-hidden="true"><span>9:41</span><span class="conn"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="2" y="15" width="3.5" height="6" rx="1"/><rect x="7.5" y="11" width="3.5" height="10" rx="1"/><rect x="13" y="7" width="3.5" height="14" rx="1"/><rect x="18.5" y="3" width="3.5" height="18" rx="1"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 17a5 5 0 0 1 6 0"/></svg><svg viewBox="0 0 24 16" width="24" height="16"><rect x=".5" y=".5" width="20" height="15" rx="4" fill="none" stroke="#fff" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="11" rx="2.5" fill="#fff"/><rect x="22" y="5.5" width="1.6" height="5" rx=".8" fill="#fff" opacity=".5"/></svg></span></div>
+    <div class="viewer-bar">
+      <button class="icon-btn" onclick="goTo('profile')" aria-label="Fechar"><svg class="i"><use href="#x"/></svg></button>
+      <span id="gv-counter">1 de 20</span>
+    </div>
+    <div class="viewer-img-wrap">
+      <button class="viewer-arrow prev" onclick="stepGallery(-1)" aria-label="Anterior"><svg class="i"><use href="#chev-left"/></svg></button>
+      <img id="gv-img" src="assets/foto-02.png" alt="Foto da galeria">
+      <button class="viewer-arrow next" onclick="stepGallery(1)" aria-label="Próxima"><svg class="i"><use href="#chev-right"/></svg></button>
+    </div>
+    <div class="viewer-caption">
+      <div class="viewer-author">
+        <img src="assets/avatar-rafaela.png" alt="Rafaela">
+        <div><b>Rafaela</b><small id="gv-date">03 de novembro de 2026 · 19:00</small></div>
+      </div>
+      <p id="gv-text">Guarda aberta, mente focada. Mais um treino com a Camila e a Bia. OSS!</p>
+    </div>
+  </section>
+
+  <!-- ==================== 5. CÂMERA (TRASEIRA / FRONTAL) ==================== -->
+  <section class="screen fullscreen" id="screen-camera">
+    <div class="cam-stage">
+      <img class="cam-bg" id="cam-bg" src="assets/treino.png" alt="Visor da câmera">
+      <div class="cam-top">
+        <div class="status" aria-hidden="true"><span>19:00</span><span class="conn"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="2" y="15" width="3.5" height="6" rx="1"/><rect x="7.5" y="11" width="3.5" height="10" rx="1"/><rect x="13" y="7" width="3.5" height="14" rx="1"/><rect x="18.5" y="3" width="3.5" height="18" rx="1"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 17a5 5 0 0 1 6 0"/></svg><svg viewBox="0 0 24 16" width="24" height="16"><rect x=".5" y=".5" width="20" height="15" rx="4" fill="none" stroke="#fff" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="11" rx="2.5" fill="#fff"/><rect x="22" y="5.5" width="1.6" height="5" rx=".8" fill="#fff" opacity=".5"/></svg></span></div>
+        <div class="cam-bar">
+          <button class="icon-btn" onclick="goTo('feed')" aria-label="Fechar câmera"><svg class="i"><use href="#x"/></svg></button>
+          <span class="title">POSTAR TREINO</span>
+          <span style="width:36px"></span>
+        </div>
+      </div>
+      <div class="cam-bottom">
+        <span class="cam-mode">FOTO</span>
+        <div class="cam-ctrls">
+          <button class="cam-side" onclick="goTo('gallery-picker')">
+            <div class="cam-thumb"><img src="assets/treino.png" alt="Galeria"></div>
+            <span>Galeria</span>
+          </button>
+          <button class="shutter" onclick="capturePhoto()" aria-label="Capturar foto"><span></span></button>
+          <button class="cam-side" onclick="flipCamera()">
+            <div class="cam-flip"><svg class="i"><use href="#switch-cam"/></svg></div>
+            <span>Inverter</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 6. SELETOR DE GALERIA ==================== -->
+  <section class="screen" id="screen-gallery-picker">
+    <div class="status" aria-hidden="true"><span>19:00</span><span class="conn"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="2" y="15" width="3.5" height="6" rx="1"/><rect x="7.5" y="11" width="3.5" height="10" rx="1"/><rect x="13" y="7" width="3.5" height="14" rx="1"/><rect x="18.5" y="3" width="3.5" height="18" rx="1"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 17a5 5 0 0 1 6 0"/></svg><svg viewBox="0 0 24 16" width="24" height="16"><rect x=".5" y=".5" width="20" height="15" rx="4" fill="none" stroke="#fff" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="11" rx="2.5" fill="#fff"/><rect x="22" y="5.5" width="1.6" height="5" rx=".8" fill="#fff" opacity=".5"/></svg></span></div>
+    <div class="top-sub">
+      <button class="nav-btn" onclick="goTo('camera')" aria-label="Voltar"><svg class="i"><use href="#chev-left"/></svg></button>
+      <div class="screen-title">POSTAR TREINO<span class="screen-sub">Todas as Fotos</span></div>
+      <span style="width:40px"></span>
+    </div>
+    <div style="padding:14px 16px 24px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <div><b style="font-size:15px">Recentes</b><div style="font-size:12px;color:var(--grey)">03 de novembro de 2026</div></div>
+        <span style="font-size:12px;color:var(--grey)">18 fotos</span>
+      </div>
+      <div class="gal-grid" id="picker-grid"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 7. PRÉ-VISUALIZAÇÃO DA FOTO ==================== -->
+  <section class="screen fullscreen" id="screen-photo-preview">
+    <div class="cam-stage">
+      <img class="cam-bg" id="preview-bg" src="assets/treino.png" alt="Foto capturada">
+      <div class="cam-top" style="background:rgba(20,20,22,.56)">
+        <div class="status" aria-hidden="true"><span>19:00</span><span class="conn"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="2" y="15" width="3.5" height="6" rx="1"/><rect x="7.5" y="11" width="3.5" height="10" rx="1"/><rect x="13" y="7" width="3.5" height="14" rx="1"/><rect x="18.5" y="3" width="3.5" height="18" rx="1"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 17a5 5 0 0 1 6 0"/></svg><svg viewBox="0 0 24 16" width="24" height="16"><rect x=".5" y=".5" width="20" height="15" rx="4" fill="none" stroke="#fff" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="11" rx="2.5" fill="#fff"/><rect x="22" y="5.5" width="1.6" height="5" rx=".8" fill="#fff" opacity=".5"/></svg></span></div>
+        <div class="cam-bar">
+          <button class="icon-btn" onclick="goTo('camera')" aria-label="Voltar"><svg class="i"><use href="#chev-left"/></svg></button>
+          <div class="title">POSTAR TREINO<span class="sub">Pré-visualização</span></div>
+          <span style="width:36px"></span>
+        </div>
+      </div>
+      <div class="preview-sheet">
+        <div class="sheet-handle"></div>
+        <h2>MAIS UM TREINO. MAIS EVOLUÇÃO.</h2>
+        <p>Use este momento para postar treino.</p>
+        <button class="btn-secondary" onclick="goTo('camera')"><svg class="i"><use href="#camera"/></svg>Tirar/Escolher nova foto</button>
+        <button class="btn-primary" onclick="openPostForm()"><svg class="i"><use href="#check"/></svg>Usar esta foto</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 8. FORMULÁRIO DE POSTAR TREINO ==================== -->
+  <section class="screen has-sticky-cta" id="screen-post-form">
+    <div class="status" aria-hidden="true"><span>19:00</span><span class="conn"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="2" y="15" width="3.5" height="6" rx="1"/><rect x="7.5" y="11" width="3.5" height="10" rx="1"/><rect x="13" y="7" width="3.5" height="14" rx="1"/><rect x="18.5" y="3" width="3.5" height="18" rx="1"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 17a5 5 0 0 1 6 0"/></svg><svg viewBox="0 0 24 16" width="24" height="16"><rect x=".5" y=".5" width="20" height="15" rx="4" fill="none" stroke="#fff" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="11" rx="2.5" fill="#fff"/><rect x="22" y="5.5" width="1.6" height="5" rx=".8" fill="#fff" opacity=".5"/></svg></span></div>
+    <div class="top-sub">
+      <button class="nav-btn" onclick="goTo('feed')" aria-label="Fechar"><svg class="i"><use href="#x"/></svg></button>
+      <span class="screen-title">POSTAR TREINO</span>
+      <span style="width:40px"></span>
+    </div>
+    <div class="form-wrap">
+      <div class="photo-preview"><img id="pf-photo" src="assets/treino.png" alt="Foto do treino"></div>
+      <button class="change-photo-btn" onclick="goTo('camera')"><svg class="i"><use href="#pencil"/></svg>Trocar foto</button>
+      <div class="field">
+        <label>Título do Treino</label>
+        <div class="inp-box" id="box-pf-title"><input id="pf-title" type="text" value="Meu Treino" placeholder="Ex: Meu Treino" oninput="clearInvalid('pf-title')"></div>
+        <span class="err-msg" id="err-pf-title">Informe o título do treino.</span>
+      </div>
+      <div class="field">
+        <label>Descrição <span class="opt-lbl">(opcional)</span></label>
+        <div class="inp-box"><textarea id="pf-desc" placeholder="Conte como foi o treino (opcional)..."></textarea></div>
+      </div>
+      <div class="field">
+        <label>Data e Hora</label>
+        <div class="field-row2">
+          <div>
+            <div class="inp-box" id="box-pf-date"><svg class="i"><use href="#cal"/></svg><input id="pf-date" type="text" placeholder="DD/MM/AAAA" oninput="clearInvalid('pf-date')"></div>
+            <span class="err-msg" id="err-pf-date" style="margin-top:4px">Informe a data.</span>
+          </div>
+          <div>
+            <div class="inp-box" id="box-pf-time"><svg class="i"><use href="#clock"/></svg><input id="pf-time" type="text" placeholder="HH:MM" oninput="clearInvalid('pf-time')"></div>
+            <span class="err-msg" id="err-pf-time" style="margin-top:4px">Informe o horário.</span>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Academia</label>
+        <div class="inp-box" id="box-pf-academy">
+          <svg class="i"><use href="#pin"/></svg>
+          <select id="pf-academy" onchange="clearInvalid('pf-academy')">
+            <option value="">Selecione uma academia...</option>
+            <option value="Academia Faixa Coral">Academia Faixa Coral</option>
+            <option value="Dojo 3F · Pinheiros">Dojo 3F · Pinheiros</option>
+            <option value="Alliance São Paulo">Alliance São Paulo</option>
+            <option value="Gracie Barra Jardins">Gracie Barra Jardins</option>
+          </select>
+        </div>
+        <span class="err-msg" id="err-pf-academy">Selecione uma academia.</span>
+      </div>
+    </div>
+    <div class="sticky-cta">
+      <button class="btn-primary" onclick="submitPostTreino()"><svg class="i"><use href="#check"/></svg>Postar Treino</button>
+    </div>
+  </section>
+
+  <!-- ==================== 9. PUBLICAR CONQUISTA ==================== -->
+  <section class="screen has-sticky-cta" id="screen-conquista-form">
+    <div class="status" aria-hidden="true"><span>9:41</span><span class="conn"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="2" y="15" width="3.5" height="6" rx="1"/><rect x="7.5" y="11" width="3.5" height="10" rx="1"/><rect x="13" y="7" width="3.5" height="14" rx="1"/><rect x="18.5" y="3" width="3.5" height="18" rx="1"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 17a5 5 0 0 1 6 0"/></svg><svg viewBox="0 0 24 16" width="24" height="16"><rect x=".5" y=".5" width="20" height="15" rx="4" fill="none" stroke="#fff" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="11" rx="2.5" fill="#fff"/><rect x="22" y="5.5" width="1.6" height="5" rx=".8" fill="#fff" opacity=".5"/></svg></span></div>
+    <div class="top-sub">
+      <button class="nav-btn" onclick="goBack('feed')" aria-label="Voltar"><svg class="i"><use href="#chev-left"/></svg></button>
+      <span class="screen-title">POSTAR CONQUISTA</span>
+      <span style="width:40px"></span>
+    </div>
+    <div class="form-wrap">
+      <div class="photo-preview short"><img id="cf-photo" src="assets/conquista-ouro.png" alt="Foto do pódio"></div>
+      <button class="change-photo-btn" onclick="cycleConquistaPhoto()"><svg class="i"><use href="#pencil"/></svg>Alterar foto</button>
+      <div class="field">
+        <label>Tipo de Conquista</label>
+        <div class="conq-chips" id="cf-types">
+          <button type="button" class="conq-chip on" data-val="Medalha de Ouro">Medalha de Ouro 🥇</button>
+          <button type="button" class="conq-chip" data-val="Medalha de Prata">Medalha de Prata 🥈</button>
+          <button type="button" class="conq-chip" data-val="Medalha de Bronze">Medalha de Bronze 🥉</button>
+          <button type="button" class="conq-chip" data-val="Troféu">Troféu</button>
+          <button type="button" class="conq-chip" data-val="Graduação de Faixa">Graduação de Faixa</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Título da Conquista</label>
+        <div class="inp-box" id="box-cf-title"><input id="cf-title" type="text" value="Minha Conquista" placeholder="Ex: Minha Conquista" oninput="clearInvalid('cf-title')"></div>
+        <span class="err-msg" id="err-cf-title">Informe o título da conquista.</span>
+      </div>
+      <div class="field">
+        <label>Dados do Campeonato / Evento</label>
+        <div class="inp-box" id="box-cf-event"><input id="cf-event" type="text" placeholder="Ex: Campeonato da Academia Faixa Coral" oninput="clearInvalid('cf-event')"></div>
+        <span class="err-msg" id="err-cf-event">Informe o campeonato ou evento.</span>
+      </div>
+      <div class="field">
+        <label>Categoria e Peso</label>
+        <div class="inp-box" id="box-cf-cat"><input id="cf-cat" type="text" placeholder="Ex: Adulto / Faixa Azul / Peso Leve" oninput="clearInvalid('cf-cat')"></div>
+        <span class="err-msg" id="err-cf-cat">Informe a categoria e peso.</span>
+      </div>
+      <div class="field">
+        <label>Data da Conquista</label>
+        <div class="inp-box" id="box-cf-date"><input id="cf-date" type="text" placeholder="DD/MM/AAAA" oninput="clearInvalid('cf-date')"></div>
+        <span class="hint">DD/MM/AAAA · Digite a data com números</span>
+        <span class="err-msg" id="err-cf-date">Informe a data da conquista.</span>
+      </div>
+      <div class="field">
+        <label>Notas / Descrição do Caminho até o Pódio <span class="opt-lbl">(opcional)</span></label>
+        <div class="inp-box"><textarea id="cf-notes" placeholder="Conte como foi a sua conquista (opcional)..."></textarea></div>
+      </div>
+    </div>
+    <div class="sticky-cta">
+      <button class="btn-primary" onclick="submitConquista()"><svg class="i"><use href="#check"/></svg>Salvar Conquista</button>
+    </div>
+  </section>
+
+  <!-- ==================== 10. MAPA INTERATIVO ==================== -->
+  <section class="screen has-nav" id="screen-map" data-nav="map" data-fab="true">
+    <div class="status" aria-hidden="true"><span>9:41</span><span class="conn"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="2" y="15" width="3.5" height="6" rx="1"/><rect x="7.5" y="11" width="3.5" height="10" rx="1"/><rect x="13" y="7" width="3.5" height="14" rx="1"/><rect x="18.5" y="3" width="3.5" height="18" rx="1"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 17a5 5 0 0 1 6 0"/></svg><svg viewBox="0 0 24 16" width="24" height="16"><rect x=".5" y=".5" width="20" height="15" rx="4" fill="none" stroke="#fff" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="11" rx="2.5" fill="#fff"/><rect x="22" y="5.5" width="1.6" height="5" rx=".8" fill="#fff" opacity=".5"/></svg></span></div>
+    <div class="top-sub">
+      <span style="width:40px"></span>
+      <span class="screen-title">MAPA</span>
+      <button class="nav-btn" onclick="toast('Preferências do mapa')" aria-label="Configurações"><svg class="i"><use href="#settings"/></svg></button>
+    </div>
+
+    <div class="map-controls">
+      <div class="search-row">
+        <div class="search-box">
+          <svg class="i"><use href="#search"/></svg>
+          <input id="map-search" type="text" placeholder="Buscar academias ou treinos..." oninput="filterMapPins()">
+        </div>
+        <button class="filter-btn" onclick="toast('Filtros avançados')" aria-label="Filtros"><svg class="i"><use href="#sliders"/></svg></button>
+      </div>
+      <div class="filter-chips" id="map-filters">
+        <button class="filter-chip" onclick="toggleMapFilter(this)">Faixa</button>
+        <button class="filter-chip" onclick="toggleMapFilter(this)">Horário</button>
+        <button class="filter-chip" onclick="toggleMapFilter(this)">Mais bem avaliadas</button>
+        <button class="filter-chip" onclick="toggleMapFilter(this)">Faixa Etária / Gênero</button>
+      </div>
+    </div>
+
+    <div class="map-canvas" id="map-canvas">
+      <!-- Exact vector map layers from Figma -->
+      <img class="map-svg" src="assets/map-quadrasurbanas.svg" alt="" style="inset:0;width:100%;height:100%">
+      <img class="map-svg" src="assets/map-parque.svg" alt="" style="left:73.5%;top:2%;width:31.3%;height:16.4%">
+      <img class="map-svg" src="assets/map-ruaseavenidas.svg" alt="" style="left:1.5%;top:19.7%;width:87.3%;height:68.7%">
+      <img class="map-svg" src="assets/map-eixoprincipal.svg" alt="" style="inset:0;width:100%;height:100%">
+
+      <span class="map-lbl" style="left:6.3%;top:17.2%">R. dos Pinheiros</span>
+      <span class="map-lbl hood" style="left:42%;top:31.8%">PINHEIROS</span>
+      <span class="map-lbl hood" style="left:59.8%;top:80.3%">VILA MADALENA</span>
+      <span class="map-lbl" style="left:5%;top:60.4%">Av. Rebouças</span>
+      <span class="map-lbl" style="left:72%;top:7.4%">Praça do Pôr do Sol</span>
+
+      <div class="map-badge" id="map-count">6 Open Mats perto de você</div>
+
+      <div class="user-loc" title="Sua localização"><i></i></div>
+
+      <!-- 6 Open Mat Pins -->
+      <button class="map-pin" data-dojo="dojo-3f" style="left:58.5%;top:35.6%" onclick="openDojoSheet('dojo-3f')" aria-label="Dojo 3F">
+        <span class="map-pin-tag">Dojo 3F</span><svg class="i"><use href="#pin"/></svg>
+      </button>
+      <button class="map-pin" data-dojo="coral" style="left:18.8%;top:34.5%" onclick="openDojoSheet('coral')" aria-label="Academia Faixa Coral">
+        <span class="map-pin-tag">Academia Faixa Coral</span><svg class="i"><use href="#pin"/></svg>
+      </button>
+      <button class="map-pin" data-dojo="alliance" style="left:75%;top:24.7%" onclick="openDojoSheet('alliance')" aria-label="Alliance Pinheiros">
+        <span class="map-pin-tag">Alliance Pinheiros</span><svg class="i"><use href="#pin"/></svg>
+      </button>
+      <button class="map-pin" data-dojo="checkmat" style="left:88%;top:68%" onclick="openDojoSheet('checkmat')" aria-label="Checkmat Vila Madalena">
+        <span class="map-pin-tag">Checkmat Vila Madalena</span><svg class="i"><use href="#pin"/></svg>
+      </button>
+      <button class="map-pin" data-dojo="atos" style="left:23.6%;top:81.5%" onclick="openDojoSheet('atos')" aria-label="Atos Rebouças">
+        <span class="map-pin-tag">Atos Rebouças</span><svg class="i"><use href="#pin"/></svg>
+      </button>
+      <button class="map-pin" data-dojo="cicero" style="left:61.5%;top:94%" onclick="openDojoSheet('cicero')" aria-label="Cícero Costha SP">
+        <span class="map-pin-tag">Cícero Costha SP</span><svg class="i"><use href="#pin"/></svg>
+      </button>
+
+      <button class="map-locate" onclick="toast('Centralizado na sua localização')" aria-label="Centralizar"><svg class="i"><use href="#locate"/></svg></button>
+
+      <!-- Pop-up de Informações da Academia -->
+      <div class="dojo-sheet" id="dojo-sheet">
+        <div class="sheet-handle"></div>
+        <div class="dojo-head">
+          <div>
+            <div class="dojo-eyebrow">ACADEMIA / OPEN MAT</div>
+            <div class="dojo-title" id="ds-name">DOJO 3F</div>
+          </div>
+          <button class="icon-btn" onclick="closeDojoSheet()" aria-label="Fechar"><svg class="i"><use href="#x"/></svg></button>
+        </div>
+        <div class="dojo-meta">
+          <div class="dojo-stars">
+            <svg class="i" style="font-size:14px"><use href="#star"/></svg>
+            <svg class="i" style="font-size:14px"><use href="#star"/></svg>
+            <svg class="i" style="font-size:14px"><use href="#star"/></svg>
+            <span id="ds-rating" style="margin-left:4px">3,0 (28)</span>
+          </div>
+          <span id="ds-dist">2.3 km</span>
+        </div>
+        <div class="dojo-addr">
+          <svg class="i"><use href="#pin"/></svg>
+          <span id="ds-addr">Rua dos Pinheiros, 870 · Pinheiros<br>São Paulo, SP</span>
+        </div>
+        <div class="dojo-box">
+          <svg class="i"><use href="#user"/></svg>
+          <div>
+            <small>RESPONSÁVEL / ESTILO PRINCIPAL</small>
+            <b id="ds-style">Mundial / Juventude</b>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="openDojoSchedule()">Ver treinos disponíveis / Inscrever-se</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 11. LISTA DE TREINOS DO LOCAL ==================== -->
+  <section class="screen has-nav" id="screen-schedule" data-nav="map">
+    <div class="status" aria-hidden="true"><span>9:41</span><span class="conn"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="2" y="15" width="3.5" height="6" rx="1"/><rect x="7.5" y="11" width="3.5" height="10" rx="1"/><rect x="13" y="7" width="3.5" height="14" rx="1"/><rect x="18.5" y="3" width="3.5" height="18" rx="1"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 17a5 5 0 0 1 6 0"/></svg><svg viewBox="0 0 24 16" width="24" height="16"><rect x=".5" y=".5" width="20" height="15" rx="4" fill="none" stroke="#fff" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="11" rx="2.5" fill="#fff"/><rect x="22" y="5.5" width="1.6" height="5" rx=".8" fill="#fff" opacity=".5"/></svg></span></div>
+    <div class="top-sub">
+      <button class="nav-btn" onclick="goTo('map')" aria-label="Voltar"><svg class="i"><use href="#chev-left"/></svg></button>
+      <span class="screen-title">MAPA</span>
+      <button class="nav-btn" onclick="toast('Configurações do mapa')" aria-label="Configurações"><svg class="i"><use href="#settings"/></svg></button>
+    </div>
+    <div class="sched-wrap">
+      <div class="dojo-eyebrow">OPEN MAT / SÃO PAULO</div>
+      <div class="sched-dojo-title" id="sc-name">DOJO 3F</div>
+      <div class="sched-loc"><svg class="i" style="font-size:14px"><use href="#pin"/></svg><span id="sc-loc">Pinheiros · 2.3 km de você</span></div>
+
+      <div class="sched-h">
+        <h2>ESCOLHA SEU TREINO</h2>
+        <svg class="i" style="font-size:20px;color:var(--grey)"><use href="#cal"/></svg>
+      </div>
+      <div class="sched-subrow"><b>Hoje, 03 de novembro</b><span>5 horários</span></div>
+      <div class="profile-pill"><svg class="i" style="font-size:14px;color:var(--grey)"><use href="#user"/></svg><span id="sc-profile-pill">Seu perfil: Faixa azul · Adulto</span></div>
+
+      <div id="sched-list" style="display:flex;flex-direction:column;gap:10px"></div>
+
+      <div class="sched-legend">
+        <span><b>OM</b>Open Mat</span>
+        <span><b>N</b>Treino normal</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 12. TIMER (PRONTO / COMBATE / PAUSADO / DESCANSO) ==================== -->
+  <section class="screen has-nav" id="screen-timer" data-nav="timer">
+    <div class="status" aria-hidden="true"><span>9:41</span><span class="conn"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="2" y="15" width="3.5" height="6" rx="1"/><rect x="7.5" y="11" width="3.5" height="10" rx="1"/><rect x="13" y="7" width="3.5" height="14" rx="1"/><rect x="18.5" y="3" width="3.5" height="18" rx="1"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 17a5 5 0 0 1 6 0"/></svg><svg viewBox="0 0 24 16" width="24" height="16"><rect x=".5" y=".5" width="20" height="15" rx="4" fill="none" stroke="#fff" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="11" rx="2.5" fill="#fff"/><rect x="22" y="5.5" width="1.6" height="5" rx=".8" fill="#fff" opacity=".5"/></svg></span></div>
+    <div class="top-sub">
+      <span style="width:40px"></span>
+      <span class="screen-title">TIMER</span>
+      <button class="nav-btn" onclick="openTimerConfig()" aria-label="Configurar Timer"><svg class="i"><use href="#settings"/></svg></button>
+    </div>
+
+    <div class="timer-wrap">
+      <div class="timer-top-row">
+        <div class="seg-ctrl" id="tm-modes">
+          <button class="on" onclick="setTimerMode('ROLA',this)">ROLA</button>
+          <button onclick="setTimerMode('DRILL',this)">DRILL</button>
+          <button onclick="setTimerMode('LUTA',this)">LUTA</button>
+        </div>
+        <div class="gi-pills" id="tm-gi">
+          <button class="on" onclick="setTimerGi('Gi',this)">Gi</button>
+          <button onclick="setTimerGi('No Gi',this)">No Gi</button>
+        </div>
+      </div>
+
+      <div class="timer-card">
+        <div class="ring-box">
+          <svg class="ring-svg" viewBox="0 0 236 236">
+            <circle class="ring-track" cx="118" cy="118" r="106"/>
+            <circle class="ring-prog ready" id="tm-ring" cx="118" cy="118" r="106" stroke-dasharray="666" stroke-dashoffset="0"/>
+          </svg>
+          <div class="ring-center">
+            <span class="state-pill" id="tm-badge"><i></i><span id="tm-badge-txt">PRONTO</span></span>
+            <div class="clock-num" id="tm-clock">05:00</div>
+            <div class="clock-round" id="tm-sub1">5 ROUNDS · 29 MIN</div>
+            <div class="clock-next" id="tm-sub2">Preparação: 10s · Descanso: 01:00</div>
+          </div>
+        </div>
+        <div class="round-progress">
+          <div class="round-progress-top">
+            <span id="tm-prog-left">PRONTO PARA COMEÇAR</span>
+            <span id="tm-prog-right">5 rounds</span>
+          </div>
+          <div class="round-bars" id="tm-bars"></div>
+        </div>
+      </div>
+
+      <div class="timer-ctrls">
+        <button class="sq-btn" id="tm-btn-reset" onclick="resetTimer()" aria-label="Reiniciar"><svg class="i"><use href="#reset"/></svg></button>
+        <button class="btn-primary" id="tm-btn-main" onclick="toggleTimerMain()"><svg class="i"><use href="#play"/></svg><span>INICIAR TREINO</span></button>
+        <button class="sq-btn" id="tm-btn-right" onclick="timerRightAction()" aria-label="Configurar ou Próximo"><svg class="i"><use href="#sliders"/></svg></button>
+      </div>
+
+      <div class="param-grid">
+        <button class="param-card hl-red" id="tm-p-rola" onclick="openTimerConfig()">
+          <small>ROLA</small><b id="tm-v-rola">05:00</b><span>combate</span>
+        </button>
+        <button class="param-card" id="tm-p-rest" onclick="openTimerConfig()">
+          <small>DESCANSO</small><b id="tm-v-rest">01:00</b><span>intervalo</span>
+        </button>
+        <button class="param-card" id="tm-p-rounds" onclick="openTimerConfig()">
+          <small>ROUNDS</small><b id="tm-v-rounds">5x</b><span>séries</span>
+        </button>
+      </div>
+
+      <div class="toggle-card">
+        <div class="toggle-left">
+          <svg class="i"><use href="#vol"/></svg>
+          <div><b>Gongo e aviso final</b><small>Sinal sonoro nos últimos 10s</small></div>
+        </div>
+        <button class="switch on" id="tm-gong-sw" onclick="toggleTimerGong()" aria-label="Alternar som"></button>
+      </div>
+
+      <div class="preset-row" id="tm-presets">
+        <button class="preset-btn on" onclick="applyPreset(300,60,5,10,'Sparring 5×5')">Sparring 5×5</button>
+        <button class="preset-btn" onclick="applyPreset(360,60,4,10,'IBJJF 6 min')">IBJJF 6 min</button>
+        <button class="preset-btn" onclick="applyPreset(180,30,3,10,'Drill 3×3')">Drill 3×3</button>
+      </div>
+
+      <button class="finish-btn" id="tm-finish-btn" style="display:none" onclick="finishTimerSession()">
+        <svg class="i"><use href="#zap"/></svg>Finalizar e postar treino
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== 13. TIMER - CONFIGURAR ROUNDS ==================== -->
+  <section class="screen has-sticky-cta" id="screen-timer-config">
+    <div class="status" aria-hidden="true"><span>9:41</span><span class="conn"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="2" y="15" width="3.5" height="6" rx="1"/><rect x="7.5" y="11" width="3.5" height="10" rx="1"/><rect x="13" y="7" width="3.5" height="14" rx="1"/><rect x="18.5" y="3" width="3.5" height="18" rx="1"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 17a5 5 0 0 1 6 0"/></svg><svg viewBox="0 0 24 16" width="24" height="16"><rect x=".5" y=".5" width="20" height="15" rx="4" fill="none" stroke="#fff" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="11" rx="2.5" fill="#fff"/><rect x="22" y="5.5" width="1.6" height="5" rx=".8" fill="#fff" opacity=".5"/></svg></span></div>
+    <div class="top-sub">
+      <button class="nav-btn" onclick="goTo('timer')" aria-label="Fechar"><svg class="i"><use href="#x"/></svg></button>
+      <span class="screen-title compact">Configurar Timer</span>
+      <span style="width:40px"></span>
+    </div>
+    <div class="form-wrap">
+      <div class="cfg-sec">PREDEFINIÇÕES RÁPIDAS</div>
+      <div class="preset-row four" id="cfg-presets">
+        <button class="preset-btn on" onclick="setDraftPreset(300,60,5,10,this)">Sparring 5×5</button>
+        <button class="preset-btn" onclick="setDraftPreset(360,60,4,10,this)">IBJJF 6m</button>
+        <button class="preset-btn" onclick="setDraftPreset(180,30,3,10,this)">Drill 3×3</button>
+        <button class="preset-btn" onclick="setDraftPreset(420,60,4,10,this)">No-Gi 7m</button>
+      </div>
+
+      <div class="cfg-sec">TEMPOS E ROUNDS</div>
+      <div class="stepper-card">
+        <div><b>Tempo de Rola</b><small>Duração de cada round ativo</small></div>
+        <div class="stepper">
+          <button onclick="stepCfg('roundSec',-30)">−</button>
+          <span id="cfg-round">05:00</span>
+          <button onclick="stepCfg('roundSec',30)">+</button>
+        </div>
+      </div>
+      <div class="stepper-card">
+        <div><b>Tempo de Descanso</b><small>Intervalo entre rounds</small></div>
+        <div class="stepper">
+          <button onclick="stepCfg('restSec',-15)">−</button>
+          <span id="cfg-rest">01:00</span>
+          <button onclick="stepCfg('restSec',15)">+</button>
+        </div>
+      </div>
+      <div class="stepper-card">
+        <div><b>Número de Rounds</b><small>Total de séries na sessão</small></div>
+        <div class="stepper">
+          <button onclick="stepCfg('rounds',-1)">−</button>
+          <span id="cfg-rounds">5x</span>
+          <button onclick="stepCfg('rounds',1)">+</button>
+        </div>
+      </div>
+      <div class="stepper-card">
+        <div><b>Preparação inicial</b><small>Contagem regressiva antes de iniciar</small></div>
+        <div class="stepper">
+          <button onclick="stepCfg('prepSec',-5)">−</button>
+          <span id="cfg-prep">10s</span>
+          <button onclick="stepCfg('prepSec',5)">+</button>
+        </div>
+      </div>
+
+      <div class="cfg-sec">SINAIS E EXIBIÇÃO</div>
+      <div class="toggle-card">
+        <div><b style="display:block;font-size:13px;margin-bottom:2px">Gongo e aviso nos últimos 10s</b><small style="font-size:11px;color:var(--grey)">Toque alto para ouvir de longe no tatame</small></div>
+        <button class="switch on" id="cfg-gong" onclick="this.classList.toggle('on')"></button>
+      </div>
+      <div class="toggle-card">
+        <div><b style="display:block;font-size:13px;margin-bottom:2px">Manter tela sempre ligada</b><small style="font-size:11px;color:var(--grey)">Evita bloqueio automático durante o rola</small></div>
+        <button class="switch on" id="cfg-wake" onclick="this.classList.toggle('on')"></button>
+      </div>
+
+      <div class="est-bar">
+        <span>DURAÇÃO TOTAL ESTIMADA</span>
+        <b id="cfg-est">29 min · 5 rounds</b>
+      </div>
+    </div>
+    <div class="sticky-cta">
+      <button class="btn-primary" onclick="applyTimerConfig()"><svg class="i"><use href="#check"/></svg>Aplicar configuração</button>
+    </div>
+  </section>
+
+  <!-- ==================== 14. TIMER - SESSÃO CONCLUÍDA ==================== -->
+  <section class="screen has-nav" id="screen-timer-done" data-nav="timer">
+    <div class="status" aria-hidden="true"><span>9:41</span><span class="conn"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="2" y="15" width="3.5" height="6" rx="1"/><rect x="7.5" y="11" width="3.5" height="10" rx="1"/><rect x="13" y="7" width="3.5" height="14" rx="1"/><rect x="18.5" y="3" width="3.5" height="18" rx="1"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 17a5 5 0 0 1 6 0"/></svg><svg viewBox="0 0 24 16" width="24" height="16"><rect x=".5" y=".5" width="20" height="15" rx="4" fill="none" stroke="#fff" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="11" rx="2.5" fill="#fff"/><rect x="22" y="5.5" width="1.6" height="5" rx=".8" fill="#fff" opacity=".5"/></svg></span></div>
+    <div class="top-sub">
+      <span style="width:40px"></span>
+      <span class="screen-title">TIMER</span>
+      <button class="nav-btn" onclick="openTimerConfig()" aria-label="Configurar"><svg class="i"><use href="#settings"/></svg></button>
+    </div>
+    <div class="timer-wrap">
+      <div class="done-hero">
+        <div class="done-circle"><svg class="i" style="stroke-width:3"><use href="#check"/></svg></div>
+        <h2>TREINO CONCLUÍDO!</h2>
+        <p>Mais uma sessão de constância no tatame. OSS!</p>
+        <div class="done-tags">
+          <span class="red" id="td-gi">Gi</span>
+          <span id="td-mode">ROLA · 5 ROUNDS</span>
+        </div>
+      </div>
+
+      <div class="param-grid">
+        <div class="param-card hl-red"><small>TEMPO TOTAL</small><b id="td-total">29:00</b><span>no tatame</span></div>
+        <div class="param-card"><small>ROUNDS</small><b id="td-rounds">5/5</b><span>completos</span></div>
+        <div class="param-card"><small>COMBATE</small><b id="td-combat">25 min</b><span>efetivos</span></div>
+      </div>
+
+      <div class="done-prog-card">
+        <div class="done-prog-top"><span>PROGRESSO DA SESSÃO</span><b>100% concluído</b></div>
+        <div class="round-bars" id="td-bars"></div>
+      </div>
+
+      <button class="btn-primary" onclick="postFromTimer()"><svg class="i"><use href="#zap"/></svg>Postar Treino</button>
+      <button class="btn-secondary" onclick="restartFromDone()"><svg class="i"><use href="#reset"/></svg>Iniciar novo treino</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- ==================== GLOBAL SCRIM + DOCK ==================== -->
+<div class="scrim" id="scrim" onclick="toggleDial(false)"></div>
+<div class="dock" id="dock">
+  <div class="dial" id="dial">
+    <div class="opts">
+      <div class="opt" style="--c:var(--brown);--glow:var(--brown)" onclick="toggleDial(false);openNewConquista()">
+        <span>CONQUISTA</span>
+        <div class="opt-ic"><svg class="i"><use href="#award"/></svg></div>
+      </div>
+      <div class="opt" style="--c:var(--red);--glow:#ff2e2e8c" onclick="toggleDial(false);startNewPostFlow()">
+        <span>POSTAR TREINO</span>
+        <div class="opt-ic"><svg class="i"><use href="#zap"/></svg></div>
+      </div>
+    </div>
+    <button class="fab" id="fab" onclick="toggleDial()" aria-label="Novo registro" aria-expanded="false"><svg class="i"><use href="#plus"/></svg></button>
+  </div>
+  <nav class="nav" aria-label="Navegação principal">
+    <button class="on" data-navbtn="feed" onclick="goTo('feed')"><svg class="i"><use href="#home"/></svg>FEED</button>
+    <button data-navbtn="timer" onclick="goTo('timer')"><svg class="i"><use href="#timer"/></svg>TIMER</button>
+    <button data-navbtn="map" onclick="goTo('map')"><svg class="i"><use href="#map-pin-nav"/></svg>MAPA</button>
+  </nav>
+</div>
+
+<!-- ==================== MODALS ==================== -->
+
+<!-- Modal: Check-in Preview -->
+<div class="modal-backdrop" id="modal-checkin" onclick="if(event.target===this)closeModal('modal-checkin')">
+  <div class="checkin-card">
+    <div class="checkin-top">
+      <span><svg class="i" style="font-size:16px"><use href="#check-circle"/></svg>CHECK-IN REGISTRADO</span>
+      <button class="icon-btn" onclick="closeModal('modal-checkin')" aria-label="Fechar"><svg class="i"><use href="#x"/></svg></button>
+    </div>
+    <img class="checkin-photo" id="mc-img" src="assets/foto-02.png" alt="Foto do check-in">
+    <div class="checkin-body">
+      <h3 id="mc-title">TERÇA, 03 DE NOVEMBRO</h3>
+      <div class="checkin-sub" id="mc-sub">2026 · 19:00 — 20:30 · 1h30 de tatame</div>
+      <div class="checkin-sec" style="flex-direction:row;align-items:center;gap:10px">
+        <svg class="i" style="font-size:20px;color:var(--grey)"><use href="#users"/></svg>
+        <div><small>PARCEIROS DE TREINO</small><p id="mc-partners">Camila Souza e Beatriz Lima</p></div>
+      </div>
+      <div class="checkin-sec">
+        <small>TÉCNICAS PRATICADAS</small>
+        <p id="mc-tech">Guarda aberta · Raspagem de tesoura<br>Passagem de guarda</p>
+      </div>
+      <div class="checkin-tags"><span>Drill</span><span>Sparring / Rola</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Compartilhar Perfil -->
+<div class="modal-backdrop bottom" id="modal-share" onclick="if(event.target===this)closeModal('modal-share')">
+  <div class="modal-card sheet">
+    <div class="sheet-handle"></div>
+    <div class="share-head">
+      <h3>Compartilhar Perfil</h3>
+      <button class="close-x" onclick="closeModal('modal-share')" aria-label="Fechar"><svg class="i"><use href="#x"/></svg></button>
+    </div>
+    <div class="share-card">
+      <div class="share-brand"><b>GUARD<em>UP</em></b><small>JIU-JITSU • ATLETA</small></div>
+      <div class="share-who">
+        <img src="assets/avatar-rafaela.png" alt="Rafaela">
+        <div>
+          <h4 id="sh-name">RAFAELA</h4>
+          <div class="h" id="sh-handle">@rafaela_bjj</div>
+          <div class="g"><i></i><span id="sh-grade">Faixa Azul · 2 graus</span></div>
+        </div>
+      </div>
+      <div class="share-hl">
+        <span>20 Check-ins</span>
+        <span class="sep"></span>
+        <span style="display:flex;align-items:center;gap:5px"><svg class="i" style="font-size:14px"><use href="#trophy"/></svg>Campeonato Ouro</span>
+      </div>
+      <div class="qr-wrap" aria-label="QR Code do perfil">
+        <svg viewBox="0 0 21 21" width="122" height="122" fill="#000">
+          <path d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM14 0h7v7h-7zM15 1v5h5V1zM16 2h3v3h-3zM0 14h7v7H0zM1 15v5h5v-5zM2 16h3v3H2z"/>
+          <path d="M9 0h1v2H9zM11 1h2v1h-2zM8 3h2v2H8zM11 4h2v2h-2zM9 6h2v1H9zM0 8h2v2H0zM3 9h3v1H3zM7 8h3v2H7zM11 8h2v3h-2zM14 9h3v1h-3zM18 8h3v2h-3zM1 11h2v2H1zM5 11h2v2H5zM8 11h2v2H8zM13 12h3v2h-3zM17 11h2v2h-2zM20 12h1v3h-1zM9 14h2v3H9zM12 15h2v2h-2zM15 14h2v2h-2zM18 15h3v2h-3zM8 18h3v3H8zM12 18h2v2h-2zM15 17h2v4h-2zM18 19h3v2h-3z"/>
+        </svg>
+      </div>
+      <div class="share-tagline">No tatame ou fora dele. Conecte-se.</div>
+    </div>
+    <div class="share-grid2">
+      <button class="share-act red" id="btn-copy-link" onclick="copyProfileLink()"><svg class="i"><use href="#link"/></svg><span>Copiar Link</span></button>
+      <button class="share-act" onclick="toast('Imagem / QR salvo na galeria')"><svg class="i"><use href="#download"/></svg><span>Salvar Imagem<br>/ QR</span></button>
+    </div>
+    <div class="share-grid3">
+      <button class="share-soc" onclick="toast('Abrindo Instagram Stories...')"><div class="ic"><svg class="i"><use href="#instagram"/></svg></div>Instagram<br>Stories</button>
+      <button class="share-soc" onclick="toast('Abrindo WhatsApp...')"><div class="ic"><svg class="i"><use href="#msg-circle"/></svg></div>WhatsApp</button>
+      <button class="share-soc" onclick="toast('Abrindo Mensagens...')"><div class="ic"><svg class="i"><use href="#msgs"/></svg></div>Mensagens</button>
+    </div>
+    <button class="btn-outline" style="height:46px" onclick="closeModal('modal-share')">Cancelar</button>
+  </div>
+</div>
+
+<!-- Modal: Postar Treino Sucesso -->
+<div class="modal-backdrop" id="modal-post-ok">
+  <div class="modal-card center">
+    <div class="glow-icon"><div class="inner"><svg class="i" style="stroke-width:3"><use href="#check"/></svg></div></div>
+    <div class="modal-title">Treino Postado com<br>Sucesso!</div>
+    <button class="btn-primary" onclick="confirmPostToFeed()">Ver no Feed Principal</button>
+    <div class="modal-btn-row">
+      <button class="btn-secondary" style="height:46px;font-size:13px" onclick="closeModal('modal-post-ok')">Editar este treino</button>
+      <button class="btn-danger-outline" onclick="closeModal('modal-post-ok');openModal('modal-post-del')">Remover este treino</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Confirmação de Remoção -->
+<div class="modal-backdrop" id="modal-post-del">
+  <div class="modal-card center">
+    <div class="glow-icon outline"><div class="inner">!</div></div>
+    <div class="modal-eyebrow">REMOVER TREINO</div>
+    <div class="modal-title">Tem certeza que você deseja apagar este treino?</div>
+    <div class="modal-btn-row">
+      <button class="btn-secondary" style="height:48px" onclick="closeModal('modal-post-del');openModal('modal-post-ok')">Não</button>
+      <button class="btn-primary" style="height:48px" onclick="deleteDraftPost()">Sim</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Conquista Publicada -->
+<div class="modal-backdrop" id="modal-conq-ok">
+  <div class="modal-card center">
+    <div class="glow-icon medal">
+      <div class="inner"><svg class="i"><use href="#medal"/></svg></div>
+      <div class="mini-check"><svg class="i" style="stroke-width:3"><use href="#check"/></svg></div>
+    </div>
+    <div class="modal-eyebrow">CADA LUTA, UMA CONQUISTA</div>
+    <div class="modal-title">Conquista Publicada!</div>
+    <div class="modal-desc">Sua medalha já foi adicionada ao seu portfólio oficial de atleta e compartilhada no feed.</div>
+    <button class="btn-primary" onclick="closeModal('modal-conq-ok');setProfileTab('conquistas');goTo('profile')">Ver no Portfólio de Atleta</button>
+    <button class="btn-ghost" onclick="closeModal('modal-conq-ok');goTo('feed')">Voltar ao Feed</button>
+  </div>
+</div>
+
+<!-- Modal: Validação Compatível -->
+<div class="modal-backdrop" id="modal-compat" onclick="if(event.target===this)closeModal('modal-compat')">
+  <div class="modal-card">
+    <div class="modal-top-row">
+      <div class="shield-box"><svg class="i"><use href="#shield-check"/></svg></div>
+      <span class="modal-eyebrow muted">VALIDAÇÃO DE PERFIL</span>
+    </div>
+    <div class="modal-title">VAMOS PRO TATAME?</div>
+    <div class="modal-desc" id="mcmp-desc">Confirma a inscrição no TREINO FAIXA AZUL (17:00 - 18:00)?</div>
+    <div class="modal-info-box">
+      <svg class="i"><use href="#check"/></svg>
+      <div><b id="mcmp-grade">Faixa azul · Adulto</b><br><span style="color:var(--grey)">Você atende aos requisitos deste treino.</span></div>
+    </div>
+    <button class="btn-primary" onclick="confirmBooking()">Sim</button>
+    <button class="btn-secondary" onclick="closeModal('modal-compat')">Voltar</button>
+  </div>
+</div>
+
+<!-- Modal: Validação Incompatível -->
+<div class="modal-backdrop" id="modal-incompat" onclick="if(event.target===this)closeModal('modal-incompat')">
+  <div class="modal-card">
+    <div class="modal-top-row">
+      <div class="shield-box"><svg class="i"><use href="#shield-alert"/></svg></div>
+      <span class="modal-eyebrow muted">VALIDAÇÃO DE FAIXA</span>
+    </div>
+    <div class="modal-title">FAIXA INCOMPATÍVEL</div>
+    <div class="modal-desc" id="minc-desc">O TREINO FAIXA PRETA (15:00 - 16:00) é incompatível com a sua faixa!</div>
+    <div class="modal-info-box">
+      <svg class="i"><use href="#info"/></svg>
+      <span>Escolha um horário adequado à sua graduação.</span>
+    </div>
+    <button class="btn-primary" onclick="closeModal('modal-incompat')">Ver outros treinos</button>
+  </div>
+</div>
+
+<!-- Modal: Inscrição Concluída -->
+<div class="modal-backdrop" id="modal-booked" onclick="if(event.target===this)closeModal('modal-booked')">
+  <div class="modal-card">
+    <span class="modal-eyebrow muted">INSCRIÇÃO CONFIRMADA</span>
+    <div class="modal-title">Reserva Concluída!</div>
+    <div class="modal-desc" id="mbk-desc">@rafaela_bjj, você está inscrita no TREINO FAIXA AZUL das 17:00 às 18:00 no Dojo 3F</div>
+    <div class="modal-info-box">
+      <svg class="i"><use href="#cal-check"/></svg>
+      <span id="mbk-meta">Hoje, 03 nov · Open Mat · Adulto</span>
+    </div>
+    <button class="btn-primary" onclick="closeModal('modal-booked');closeDojoSheet();goTo('map')">Volte para o mapa</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==================== STATE & DATA ==================== */
+const state = {
+  screen: 'feed',
+  history: [],
+  profileTab: 'conquistas',
+  gallerySortAsc: false,
+  galleryIdx: 0,
+  camFront: false,
+  selectedPhoto: 'assets/treino.png',
+  postDraftInitialized: false,
+  pendingPost: null,
+  selectedDojo: 'dojo-3f',
+  selectedSession: null,
+  profile: {
+    name: 'Rafaela',
+    handle: '@rafaela_bjj',
+    gradeShort: 'Faixa azul · 2 graus',
+    gradeSelect: 'Faixa Azul - 2º Grau',
+    academy: 'Academia Faixa Coral',
+    weight: 'Peso Leve (-64kg)',
+    bio: 'Guardeira por essência. Constância por escolha. 🥋\nJiu-Jitsu · Faixa azul · Evoluindo a cada rola.',
+    link: 'instagram.com/rafaela_bjj'
+  }
+};
+
+const feedPosts = [
+  {
+    id: 'p1',
+    type: 'conquista',
+    author: 'Jorge Orelha',
+    avatar: 'assets/avatar-jo-.png',
+    meta: '13 de julho de 2026 | Open Rio 2026',
+    photo: 'assets/podio.png',
+    tag: 'No Gi',
+    gold: true,
+    title: 'O topo do pódio',
+    desc: 'Cada treino valeu a pena. Ouro no Open Rio, com a equipe ao meu lado. OSS!',
+    rows: [
+      ['Evento', 'Open Rio 2026', false],
+      ['Categoria e Peso', 'Peso Leve (até 73,5 kg)', false],
+      ['Tipo', '1º lugar', true]
+    ],
+    oss: 12, liked: false, comments: 4, saved: false
+  },
+  {
+    id: 'p2',
+    type: 'completo',
+    author: "Mateus 'Mata-Leão' Silva",
+    avatar: 'assets/avatar-eu.png',
+    meta: '13 de julho de 2026 | Academia Coral',
+    photo: 'assets/treino.png',
+    tag: 'No Gi',
+    title: 'Treininho de sexta',
+    desc: 'Defesa e transições de guarda em 5 rounds de sparring. Intensidade alta · 45 min de tatame. Evoluindo a cada treino. OSS!',
+    metrics: [
+      ['timer', '45 min', 'TEMPO TOTAL'],
+      ['flame', 'Alta', 'INTENSIDADE']
+    ],
+    chips: ['Defesa', 'Transições de guarda'],
+    oss: 12, liked: false, comments: 4, saved: false
+  }
+];
+
+const achievements = [
+  { title: 'Medalha de Ouro', event: 'Campeonato da Academia Faixa Coral', cat: 'Peso Leve / Faixa Azul', date: '08/10/2026', img: 'assets/conquista-ouro.png', isPodium: true, isGold: true },
+  { title: 'Medalha de Prata', event: 'Open São Paulo de Jiu-Jitsu', cat: 'Peso Leve / Faixa Azul', date: '12/09/2026', img: 'assets/conquista-prata.png', isPodium: true, isGold: false },
+  { title: 'Segundo grau na faixa azul', event: 'Graduação da equipe Faixa Coral', cat: 'Evolução técnica / Faixa Azul', date: '16/08/2026', img: 'assets/conquista-grau.png', isPodium: false, isGold: false }
+];
+
+const galleryPhotos = [
+  { date: '03/11', fullDate: '03 de novembro de 2026 · 19:00', dayTitle: 'TERÇA, 03 DE NOVEMBRO', img: 'assets/foto-02.png', caption: 'Guarda aberta, mente focada. Mais um treino com a Camila e a Bia. OSS!' },
+  { date: '02/11', fullDate: '02 de novembro de 2026 · 19:00', dayTitle: 'SEGUNDA, 02 DE NOVEMBRO', img: 'assets/foto-01.png', caption: 'Iniciando a semana com drills de passagem e controle lateral.' },
+  { date: '31/10', fullDate: '31 de outubro de 2026 · 10:30', dayTitle: 'SÁBADO, 31 DE OUTUBRO', img: 'assets/foto-10.png', caption: 'Open Mat de sábado com a equipe completa. Energia lá em cima!' },
+  { date: '29/10', fullDate: '29 de outubro de 2026 · 19:00', dayTitle: 'QUINTA, 29 DE OUTUBRO', img: 'assets/foto-09.png', caption: 'Ajustes de raspagem da meia-guarda e saída de quadril.' },
+  { date: '26/10', fullDate: '26 de outubro de 2026 · 19:00', dayTitle: 'SEGUNDA, 26 DE OUTUBRO', img: 'assets/foto-08.png', caption: 'Cinco rolas de 5 minutos sem parar. Cardio em dia!' },
+  { date: '22/10', fullDate: '22 de outubro de 2026 · 19:00', dayTitle: 'QUINTA, 22 DE OUTUBRO', img: 'assets/foto-07.png', caption: 'Transição de guarda fechada para arm-lock.' },
+  { date: '19/10', fullDate: '19 de outubro de 2026 · 19:00', dayTitle: 'SEGUNDA, 19 DE OUTUBRO', img: 'assets/foto-06.png', caption: 'Pós-treino recuperando o fôlego no tatame.' },
+  { date: '15/10', fullDate: '15 de outubro de 2026 · 20:00', dayTitle: 'QUINTA, 15 DE OUTUBRO', img: 'assets/conquista-grau.png', caption: 'Segundo grau na faixa azul! Gratidão ao mestre e à equipe.' },
+  { date: '12/10', fullDate: '12 de outubro de 2026 · 18:30', dayTitle: 'SEGUNDA, 12 DE OUTUBRO', img: 'assets/foto-05.png', caption: 'Respeito no tatame antes do primeiro rola.' },
+  { date: '08/10', fullDate: '08 de outubro de 2026 · 15:00', dayTitle: 'QUINTA, 08 DE OUTUBRO', img: 'assets/conquista-ouro.png', caption: 'Ouro no Campeonato da Academia Faixa Coral! OSS!' },
+  { date: '06/10', fullDate: '06 de outubro de 2026 · 19:00', dayTitle: 'TERÇA, 06 DE OUTUBRO', img: 'assets/foto-04.png', caption: 'Últimos ajustes de pegada antes do campeonato.' },
+  { date: '02/10', fullDate: '02 de outubro de 2026 · 19:00', dayTitle: 'SEXTA, 02 DE OUTUBRO', img: 'assets/foto-03.png', caption: 'Pressão no 100kg e transição para montada.' },
+  { date: '29/09', fullDate: '29 de setembro de 2026 · 18:00', dayTitle: 'TERÇA, 29 DE SETEMBRO', img: 'assets/foto-17.png', caption: 'Preparação física específica para explosão de queda.' },
+  { date: '23/09', fullDate: '23 de setembro de 2026 · 19:00', dayTitle: 'QUARTA, 23 DE SETEMBRO', img: 'assets/foto-16.png', caption: 'Defesa de costas e controle de ganchos.' },
+  { date: '18/09', fullDate: '18 de setembro de 2026 · 19:00', dayTitle: 'SEXTA, 18 DE SETEMBRO', img: 'assets/foto-15.png', caption: 'Drills de reposição de guarda e triângulo.' },
+  { date: '15/09', fullDate: '15 de setembro de 2026 · 19:00', dayTitle: 'TERÇA, 15 DE SETEMBRO', img: 'assets/foto-14.png', caption: 'Cumprimento e respeito entre parceiras de treino.' },
+  { date: '12/09', fullDate: '12 de setembro de 2026 · 14:00', dayTitle: 'SÁBADO, 12 DE SETEMBRO', img: 'assets/conquista-prata.png', caption: 'Prata no Open São Paulo de Jiu-Jitsu. Aprendizado gigante.' },
+  { date: '09/09', fullDate: '09 de setembro de 2026 · 20:00', dayTitle: 'QUARTA, 09 DE SETEMBRO', img: 'assets/foto-13.png', caption: 'Formação final da turma na Academia Faixa Coral.' },
+  { date: '07/09', fullDate: '07 de setembro de 2026 · 19:00', dayTitle: 'SEGUNDA, 07 DE SETEMBRO', img: 'assets/foto-12.png', caption: 'Anotando os detalhes técnicos logo após o treino.' },
+  { date: '03/09', fullDate: '03 de setembro de 2026 · 19:00', dayTitle: 'QUINTA, 03 DE SETEMBRO', img: 'assets/foto-11.png', caption: 'Primeiro registro da jornada no app. Vamos com tudo!' }
+];
+
+const pickerPhotos = [
+  'assets/treino.png','assets/foto-18.png','assets/foto-02.png','assets/foto-19.png','assets/foto-20.png','assets/foto-21.png',
+  'assets/foto-22.png','assets/foto-23.png','assets/foto-24.png','assets/foto-02.png','assets/foto-20.png','assets/foto-19.png',
+  'assets/foto-24.png','assets/foto-21.png','assets/foto-18.png','assets/foto-23.png','assets/foto-22.png','assets/treino.png'
+];
+
+const dojos = {
+  'dojo-3f': { name: 'DOJO 3F', rating: '3,0 (28)', dist: '2.3 km', addr: 'Rua dos Pinheiros, 870 · Pinheiros<br>São Paulo, SP', loc: 'Pinheiros · 2.3 km de você', style: 'Mundial / Juventude' },
+  'coral': { name: 'ACADEMIA FAIXA CORAL', rating: '4,9 (64)', dist: '1.1 km', addr: 'Rua Fradique Coutinho, 412 · Pinheiros<br>São Paulo, SP', loc: 'Pinheiros · 1.1 km de você', style: 'Competição / Gi & No Gi' },
+  'alliance': { name: 'ALLIANCE PINHEIROS', rating: '4,8 (92)', dist: '1.8 km', addr: 'Rua Teodoro Sampaio, 1220 · Pinheiros<br>São Paulo, SP', loc: 'Pinheiros · 1.8 km de você', style: 'IBJJF / Gi' },
+  'checkmat': { name: 'CHECKMAT VILA MADALENA', rating: '4,7 (51)', dist: '2.9 km', addr: 'Rua Aspicuelta, 540 · Vila Madalena<br>São Paulo, SP', loc: 'Vila Madalena · 2.9 km de você', style: 'Sparring / No Gi' },
+  'atos': { name: 'ATOS REBOUÇAS', rating: '4,8 (43)', dist: '1.5 km', addr: 'Av. Rebouças, 2110 · Pinheiros<br>São Paulo, SP', loc: 'Pinheiros · 1.5 km de você', style: 'Guarda Moderna / Gi' },
+  'cicero': { name: 'CÍCERO COSTHA SP', rating: '4,9 (77)', dist: '3.4 km', addr: 'Rua Harmonia, 905 · Vila Madalena<br>São Paulo, SP', loc: 'Vila Madalena · 3.4 km de você', style: 'Competição / Todas as Faixas' }
+};
+
+const dojoSessions = [
+  { id: 's1', kind: 'OM', kindLabel: 'OPEN MAT', slots: '4 vagas disponíveis', title: 'Treino Faixa Preta', time: '15:00 - 16:00', cat: 'Master', beltColor: '#26262a', beltBorder: '#555', allowedBelts: ['preta'] },
+  { id: 's2', kind: 'OM', kindLabel: 'OPEN MAT', slots: '6 vagas disponíveis', title: 'Treino Faixa Roxa', time: '16:00 - 17:00', cat: 'Adulto', beltColor: '#7c3aed', allowedBelts: ['roxa'] },
+  { id: 's3', kind: 'N', kindLabel: 'TREINO NORMAL', slots: 'Treino regular', title: 'Treino Faixa Azul', time: '17:00 - 18:00', cat: 'Adulto', beltColor: '#2563eb', allowedBelts: ['azul'] },
+  { id: 's4', kind: 'OM', kindLabel: 'OPEN MAT', slots: '8 vagas disponíveis', title: 'Treino Todas as Faixas', time: '18:00 - 19:00', cat: 'Adulto / Master', beltColor: '#9ca3af', allowedBelts: ['branca','azul','roxa','marrom','preta'] },
+  { id: 's5', kind: 'N', kindLabel: 'TREINO NORMAL', slots: 'Treino regular', title: 'Treino Faixa Branca', time: '19:00 - 20:00', cat: 'Adulto', beltColor: '#ffffff', allowedBelts: ['branca'] }
+];
+
+function getUserBelt() {
+  const g = (state.profile.gradeSelect || 'Faixa Azul').toLowerCase();
+  if (g.includes('preta')) return { key: 'preta', label: 'Faixa preta · Adulto' };
+  if (g.includes('marrom')) return { key: 'marrom', label: 'Faixa marrom · Adulto' };
+  if (g.includes('roxa')) return { key: 'roxa', label: 'Faixa roxa · Adulto' };
+  if (g.includes('branca')) return { key: 'branca', label: 'Faixa branca · Adulto' };
+  return { key: 'azul', label: 'Faixa azul · Adulto' };
+}
+
+function nowDateTime() {
+  const d = new Date();
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yy = d.getFullYear();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return { date: `${dd}/${mm}/${yy}`, time: `${hh}:${mi}` };
+}
+
+function markInvalid(id, isBad) {
+  const box = document.getElementById('box-' + id);
+  const err = document.getElementById('err-' + id);
+  if (box) box.classList.toggle('invalid', isBad);
+  if (err) err.classList.toggle('show', isBad);
+}
+
+function clearInvalid(id) {
+  markInvalid(id, false);
+}
+
+/* ==================== NAVIGATION ==================== */
+function goTo(name, pushHist = true) {
+  if (pushHist && state.screen && state.screen !== name) {
+    state.history.push(state.screen);
+    if (state.history.length > 20) state.history.shift();
+  }
+  state.screen = name;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById('screen-' + name);
+  if (!target) return;
+  target.classList.add('active');
+
+  const navKey = target.dataset.nav || '';
+  const dock = document.getElementById('dock');
+  const dial = document.getElementById('dial');
+  if (navKey) {
+    dock.classList.remove('hidden');
+    document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.navbtn === navKey));
+  } else {
+    dock.classList.add('hidden');
+  }
+  dial.classList.toggle('hidden', target.dataset.fab !== 'true');
+  toggleDial(false);
+  window.scrollTo(0, 0);
+
+  if (name === 'profile') renderProfile();
+  if (name === 'feed') renderFeed();
+}
+
+function goBack(fallback = 'feed') {
+  const prev = state.history.pop();
+  goTo(prev || fallback, false);
+}
+
+function toggleDial(force) {
+  const dial = document.getElementById('dial'), fab = document.getElementById('fab'), scrim = document.getElementById('scrim');
+  const open = typeof force === 'boolean' ? force : !dial.classList.contains('open');
+  dial.classList.toggle('open', open);
+  scrim.classList.toggle('on', open);
+  fab.setAttribute('aria-expanded', open);
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ==================== FEED ==================== */
+function renderFeed() {
+  const wrap = document.getElementById('feed-posts');
+  wrap.innerHTML = feedPosts.map(p => {
+    const icon = p.type === 'conquista' ? 'award' : (p.type === 'rapido' ? 'zap' : 'clip');
+    const rowsHtml = p.rows ? `<div class="rows">${p.rows.map(r => `<div><span>${r[0]}</span><b class="${r[2]?'gold':''}">${r[1]}</b></div>`).join('')}</div>` : '';
+    const metricsHtml = p.metrics ? `<div class="metrics">${p.metrics.map(m => `<div class="metric"><strong><svg class="i"><use href="#${m[0]}"/></svg>${m[1]}</strong><small>${m[2]}</small></div>`).join('')}</div>` : '';
+    const chipsHtml = p.chips ? `<div class="chips">${p.chips.map(c => `<span>${c}</span>`).join('')}</div>` : '';
+    return `
+    <article class="card">
+      <header>
+        <div class="avatar"><img src="${p.avatar}" alt="${p.author}"></div>
+        <div class="who"><b>${p.author}</b><span>${p.meta}</span></div>
+        <svg class="i"><use href="#${icon}"/></svg>
+      </header>
+      <div class="media ${p.gold?'gold':''}">
+        <img src="${p.photo}" alt="${p.title}">
+        ${p.tag ? `<span class="tag">${p.tag}</span>` : ''}
+      </div>
+      <div class="body">
+        <h3>${p.title}</h3>
+        ${p.desc ? `<p>${p.desc}</p>` : ''}
+        ${rowsHtml}
+      </div>
+      ${metricsHtml}
+      ${chipsHtml}
+      <div class="actions">
+        <div class="grp">
+          <button class="oss ${p.liked?'on':''}" onclick="toggleOss('${p.id}',this)" aria-pressed="${p.liked}">
+            <svg class="oss-flame"><use href="#oss-flame"/></svg>
+            <span>OSS (<span class="n">${p.oss}</span>)</span>
+          </button>
+          <button style="display:flex;align-items:center;gap:4px;margin-left:8px" onclick="toast('${p.comments} comentários')">
+            <svg class="i"><use href="#msg-circle"/></svg><span>${p.comments}</span>
+          </button>
+        </div>
+        <div class="grp">
+          <button onclick="toast('Link do post copiado!')" aria-label="Compartilhar"><svg class="i"><use href="#share"/></svg></button>
+          <button class="save-btn ${p.saved?'saved':''}" onclick="toggleSave('${p.id}')" aria-label="Salvar"><svg class="i" style="font-size:19px"><use href="#bookmark"/></svg></button>
+        </div>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+function toggleOss(id, btn) {
+  const p = feedPosts.find(x => x.id === id);
+  if (!p) return;
+  p.liked = !p.liked;
+  p.oss += p.liked ? 1 : -1;
+  btn.classList.toggle('on', p.liked);
+  btn.setAttribute('aria-pressed', p.liked);
+  btn.querySelector('.n').textContent = p.oss;
+  if (p.liked) {
+    btn.classList.remove('anim');
+    void btn.offsetWidth;
+    btn.classList.add('anim');
+  }
+}
+
+function toggleSave(id) {
+  const p = feedPosts.find(x => x.id === id);
+  if (!p) return;
+  p.saved = !p.saved;
+  renderFeed();
+  toast(p.saved ? 'Post salvo!' : 'Removido dos salvos');
+}
+
+/* ==================== PROFILE ==================== */
+function setProfileTab(tab) {
+  state.profileTab = tab;
+  document.querySelectorAll('.prof-tabs button').forEach(b => b.classList.toggle('on', b.dataset.ptab === tab));
+  renderProfileBody();
+}
+
+function renderProfile() {
+  document.getElementById('prof-name').textContent = state.profile.name.toUpperCase();
+  document.getElementById('prof-handle').textContent = state.profile.handle;
+  document.getElementById('prof-grade').textContent = state.profile.gradeShort;
+  document.getElementById('prof-bio').innerHTML = state.profile.bio.replace(/\n/g, '<br>');
+  renderProfileBody();
+}
+
+function renderProfileBody() {
+  const body = document.getElementById('prof-body');
+  if (state.profileTab === 'conquistas') {
+    const podiums = achievements.filter(a => a.isPodium).length;
+    const golds = achievements.filter(a => a.isGold).length;
+    body.innerHTML = `
+      <div class="sec-head"><h2>CADA LUTA, UMA CONQUISTA.</h2><span class="yr">2026</span></div>
+      <div class="conq-summary">
+        <div><b>${achievements.length}</b><span>conquistas</span></div>
+        <div><b>${podiums}</b><span>pódios</span></div>
+        <div><b>${golds}</b><span>ouro</span></div>
+      </div>
+      ${achievements.map(a => `
+        <div class="conq-card">
+          <img src="${a.img}" alt="${a.title}">
+          <div class="conq-info">
+            <h3>${a.title}</h3>
+            <p>${a.event}</p>
+            <small>${a.cat}</small>
+            <small>${a.date}</small>
+          </div>
+        </div>`).join('')}
+      <div class="prof-foot"><svg class="i"><use href="#trophy"/></svg>O próximo capítulo começa no tatame.</div>`;
+  } else if (state.profileTab === 'progresso') {
+    const weeks = [
+      { l: '28/09', v: 2 }, { l: '05/10', v: 2 }, { l: '12/10', v: 2 },
+      { l: '19/10', v: 2 }, { l: '26/10', v: 3 }, { l: '02/11', v: 2, now: true }
+    ];
+    body.innerHTML = `
+      <div class="sec-head"><h2>CONSTÂNCIA VIRA EVOLUÇÃO.</h2></div>
+      <div class="sec-sub">03 set — 03 nov 2026 · 20 treinos registrados</div>
+      <div class="kpi-grid">
+        <div class="kpi"><svg class="i"><use href="#timer"/></svg><b>30h</b><span class="lbl">HORAS DE TATAME</span><small>1h30 por treino</small></div>
+        <div class="kpi"><svg class="i"><use href="#flame"/></svg><b>2 dias</b><span class="lbl">SEQUÊNCIA ATUAL</span><small>02 e 03 de novembro</small></div>
+      </div>
+      <div class="panel">
+        <div class="panel-top"><h3>Consistência semanal</h3><span>TREINOS</span></div>
+        <div class="bars">
+          ${weeks.map(w => `
+            <div class="bar-col ${w.now?'now':''}">
+              <b>${w.v}</b>
+              <div class="bar" style="height:${w.v*28}px"></div>
+              <small>${w.l}</small>
+            </div>`).join('')}
+        </div>
+        <p class="panel-note">13 treinos nas últimas 6 semanas. A semana atual está em andamento.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-top"><h3>Como você treina</h3></div>
+        <div class="seg-bar">
+          <span style="width:50%;background:var(--red)"></span>
+          <span style="width:40%;background:#a86b6b"></span>
+          <span style="width:10%;background:#d4d4d4"></span>
+        </div>
+        <div class="mode-list">
+          <div class="mode-row"><span class="l"><i class="dot" style="background:var(--red)"></i>Sparring / Rola</span><span class="r"><b>15h</b><span>50%</span></span></div>
+          <div class="mode-row"><span class="l"><i class="dot" style="background:#a86b6b"></i>Drill</span><span class="r"><b>12h</b><span>40%</span></span></div>
+          <div class="mode-row"><span class="l"><i class="dot" style="background:#d4d4d4"></i>Preparação Física</span><span class="r"><b>3h</b><span>10%</span></span></div>
+        </div>
+        <p class="panel-note">Tempo combinado dos 20 check-ins. Um treino pode incluir mais de uma modalidade.</p>
+      </div>`;
+  } else if (state.profileTab === 'checkins') {
+    const months = [
+      { name: 'NOVEMBRO', count: '2 treinos', start: 0, days: 30, map: { 2: '02/11', 3: '03/11' }, today: 3 },
+      { name: 'OUTUBRO', count: '10 treinos', start: 4, days: 31, map: { 2:'02/10',6:'06/10',8:'08/10',12:'12/10',15:'15/10',19:'19/10',22:'22/10',26:'26/10',29:'29/10',31:'31/10' } },
+      { name: 'SETEMBRO', count: '8 treinos', start: 2, days: 30, map: { 3:'03/09',7:'07/09',9:'09/09',12:'12/09',15:'15/09',18:'18/09',23:'23/09',29:'29/09' } }
+    ];
+    const byDate = Object.fromEntries(galleryPhotos.map(g => [g.date, g]));
+    body.innerHTML = `
+      <div class="sec-head"><h2>SEU CAMINHO NO TATAME.</h2><span class="badge-red-soft">03 NOV</span></div>
+      <div class="sec-sub">20 check-ins · 30h de dedicação</div>
+      <div class="cal-hint">Dias com foto têm treino. Toque para ver o registro.</div>
+      ${months.map(m => {
+        let cells = '';
+        for (let i = 0; i < m.start; i++) cells += `<div class="cal-cell"></div>`;
+        for (let d = 1; d <= m.days; d++) {
+          const key = m.map[d];
+          const item = key ? byDate[key] : null;
+          if (item) {
+            cells += `<button class="cal-cell has-photo ${m.today===d?'today':''}" onclick="openCheckinModal('${key}')"><img src="${item.img}" alt=""><span>${d}</span></button>`;
+          } else {
+            cells += `<div class="cal-cell">${d}</div>`;
+          }
+        }
+        return `
+        <div class="cal-card">
+          <div class="cal-head"><h3>${m.name} <span>2026</span></h3><small>${m.count}</small></div>
+          <div class="cal-wds"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
+          <div class="cal-grid">${cells}</div>
+        </div>`;
+      }).join('')}
+      <div class="prof-foot" style="justify-content:center">O primeiro passo foi em 03 de setembro. OSS!</div>`;
+  } else {
+    const list = state.gallerySortAsc ? [...galleryPhotos].reverse() : galleryPhotos;
+    body.innerHTML = `
+      <div class="sec-head">
+        <h2>MEMÓRIAS DE LUTA.</h2>
+        <button class="icon-btn" onclick="toggleGallerySort()" title="Inverter ordem"><svg class="i"><use href="#sort"/></svg></button>
+      </div>
+      <div class="sec-sub">20 fotos · Do treino ao pódio</div>
+      <div class="gal-meta"><span>${state.gallerySortAsc?'MAIS ANTIGAS PRIMEIRO':'MAIS RECENTES PRIMEIRO'}</span><span>SET — NOV 2026</span></div>
+      <div class="gal-grid">
+        ${list.map((g, i) => `
+          <button class="gal-item" onclick="openGalleryViewer(${state.gallerySortAsc ? galleryPhotos.length - 1 - i : i})">
+            <img src="${g.img}" alt="Treino ${g.date}"><span>${g.date}</span>
+          </button>`).join('')}
+      </div>
+      <div class="prof-foot" style="justify-content:center">20 momentos. A mesma vontade de evoluir.</div>`;
+  }
+}
+
+function toggleGallerySort() {
+  state.gallerySortAsc = !state.gallerySortAsc;
+  renderProfileBody();
+}
+
+function openCheckinModal(dateKey) {
+  const item = galleryPhotos.find(g => g.date === dateKey) || galleryPhotos[0];
+  document.getElementById('mc-img').src = item.img;
+  document.getElementById('mc-title').textContent = item.dayTitle;
+  document.getElementById('mc-sub').textContent = '2026 · 19:00 — 20:30 · 1h30 de tatame';
+  openModal('modal-checkin');
+}
+
+function openGalleryViewer(idx) {
+  state.galleryIdx = idx;
+  updateGalleryViewer();
+  goTo('gallery-view');
+}
+
+function stepGallery(delta) {
+  state.galleryIdx = (state.galleryIdx + delta + galleryPhotos.length) % galleryPhotos.length;
+  updateGalleryViewer();
+}
+
+function updateGalleryViewer() {
+  const g = galleryPhotos[state.galleryIdx];
+  document.getElementById('gv-counter').textContent = `${state.galleryIdx + 1} de ${galleryPhotos.length}`;
+  document.getElementById('gv-img').src = g.img;
+  document.getElementById('gv-date').textContent = g.fullDate;
+  document.getElementById('gv-text').textContent = g.caption;
+}
+
+/* ==================== EDIT & SHARE PROFILE ==================== */
+function openEditProfile() {
+  document.getElementById('ep-name').value = state.profile.name;
+  document.getElementById('ep-handle').value = state.profile.handle;
+  document.getElementById('ep-grade').value = state.profile.gradeSelect;
+  document.getElementById('ep-academy').value = state.profile.academy;
+  document.getElementById('ep-weight').value = state.profile.weight;
+  document.getElementById('ep-bio').value = state.profile.bio;
+  document.getElementById('ep-count').textContent = state.profile.bio.length + '/150';
+  document.getElementById('ep-link').value = state.profile.link;
+  goTo('edit-profile');
+}
+
+function saveProfile() {
+  state.profile.name = document.getElementById('ep-name').value.trim() || 'Rafaela';
+  state.profile.handle = document.getElementById('ep-handle').value.trim() || '@rafaela_bjj';
+  state.profile.gradeSelect = document.getElementById('ep-grade').value;
+  state.profile.gradeShort = state.profile.gradeSelect.replace(' - ', ' · ').replace('º Grau', ' graus');
+  state.profile.academy = document.getElementById('ep-academy').value.trim();
+  state.profile.weight = document.getElementById('ep-weight').value;
+  state.profile.bio = document.getElementById('ep-bio').value;
+  state.profile.link = document.getElementById('ep-link').value;
+  toast('Perfil atualizado!');
+  goTo('profile');
+}
+
+function openShareModal() {
+  document.getElementById('sh-name').textContent = state.profile.name.toUpperCase();
+  document.getElementById('sh-handle').textContent = state.profile.handle;
+  document.getElementById('sh-grade').textContent = state.profile.gradeShort;
+  const btn = document.getElementById('btn-copy-link');
+  btn.className = 'share-act red';
+  btn.innerHTML = '<svg class="i"><use href="#link"/></svg><span>Copiar Link</span>';
+  openModal('modal-share');
+}
+
+function copyProfileLink() {
+  const btn = document.getElementById('btn-copy-link');
+  btn.className = 'share-act copied';
+  btn.innerHTML = '<svg class="i"><use href="#check"/></svg><span>Link copiado</span>';
+  if (navigator.clipboard) navigator.clipboard.writeText('https://guardup.app/' + state.profile.handle.replace('@', '')).catch(() => {});
+  toast('Link copiado para a área de transferência!');
+}
+
+/* ==================== POSTAR TREINO FLOW ==================== */
+function renderPicker() {
+  document.getElementById('picker-grid').innerHTML = pickerPhotos.map(src => `
+    <button class="gal-item" onclick="pickGalleryPhoto('${src}')"><img src="${src}" alt="Foto"></button>
+  `).join('');
+}
+
+function flipCamera() {
+  state.camFront = !state.camFront;
+  document.getElementById('cam-bg').src = state.camFront ? 'assets/camera-frontal.png' : 'assets/treino.png';
+}
+
+function capturePhoto() {
+  state.selectedPhoto = state.camFront ? 'assets/camera-frontal.png' : 'assets/treino.png';
+  document.getElementById('preview-bg').src = state.selectedPhoto;
+  goTo('photo-preview');
+}
+
+function pickGalleryPhoto(src) {
+  state.selectedPhoto = src;
+  document.getElementById('preview-bg').src = src;
+  goTo('photo-preview');
+}
+
+function startNewPostFlow() {
+  state.postDraftInitialized = false;
+  state.camFront = false;
+  document.getElementById('cam-bg').src = 'assets/treino.png';
+  goTo('camera');
+}
+
+function openPostForm() {
+  document.getElementById('pf-photo').src = state.selectedPhoto;
+  if (!state.postDraftInitialized) {
+    const dt = nowDateTime();
+    document.getElementById('pf-title').value = 'Meu Treino';
+    document.getElementById('pf-desc').value = '';
+    document.getElementById('pf-date').value = dt.date;
+    document.getElementById('pf-time').value = dt.time;
+    document.getElementById('pf-academy').value = '';
+    ['pf-title', 'pf-date', 'pf-time', 'pf-academy'].forEach(clearInvalid);
+    state.postDraftInitialized = true;
+  }
+  goTo('post-form');
+}
+
+function submitPostTreino() {
+  const title = document.getElementById('pf-title').value.trim();
+  const desc = document.getElementById('pf-desc').value.trim();
+  const date = document.getElementById('pf-date').value.trim();
+  const time = document.getElementById('pf-time').value.trim();
+  const academy = document.getElementById('pf-academy').value.trim();
+
+  const checks = [
+    ['pf-title', !title],
+    ['pf-date', !date],
+    ['pf-time', !time],
+    ['pf-academy', !academy]
+  ];
+  let firstBad = null;
+  checks.forEach(([id, bad]) => {
+    markInvalid(id, bad);
+    if (bad && !firstBad) firstBad = id;
+  });
+  if (firstBad) {
+    document.getElementById(firstBad).focus();
+    toast('Preencha título, data, horário e academia!');
+    return;
+  }
+
+  state.pendingPost = {
+    id: 'p-' + Date.now(),
+    type: 'rapido',
+    author: `${state.profile.name} · Agora`,
+    avatar: 'assets/avatar-rafaela.png',
+    meta: `${date} · ${time} · ${academy}`,
+    photo: state.selectedPhoto,
+    title,
+    desc,
+    oss: 0, liked: false, comments: 0, saved: false
+  };
+  openModal('modal-post-ok');
+}
+
+function confirmPostToFeed() {
+  if (state.pendingPost) {
+    feedPosts.unshift(state.pendingPost);
+    state.pendingPost = null;
+    state.postDraftInitialized = false;
+  }
+  closeModal('modal-post-ok');
+  goTo('feed');
+  toast('Treino publicado no feed!');
+}
+
+function deleteDraftPost() {
+  state.pendingPost = null;
+  state.postDraftInitialized = false;
+  closeModal('modal-post-del');
+  goTo('feed');
+  toast('Treino removido');
+}
+
+/* ==================== PUBLICAR CONQUISTA FLOW ==================== */
+const conqPhotos = ['assets/conquista-ouro.png', 'assets/conquista-prata.png', 'assets/conquista-grau.png', 'assets/podio.png'];
+let conqPhotoIdx = 0;
+
+function openNewConquista() {
+  conqPhotoIdx = 0;
+  document.getElementById('cf-photo').src = conqPhotos[0];
+  document.querySelectorAll('#cf-types .conq-chip').forEach((b, i) => b.classList.toggle('on', i === 0));
+  document.getElementById('cf-title').value = 'Minha Conquista';
+  document.getElementById('cf-event').value = '';
+  document.getElementById('cf-cat').value = '';
+  document.getElementById('cf-date').value = nowDateTime().date;
+  document.getElementById('cf-notes').value = '';
+  ['cf-title', 'cf-event', 'cf-cat', 'cf-date'].forEach(clearInvalid);
+  goTo('conquista-form');
+}
+
+document.querySelectorAll('#cf-types .conq-chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#cf-types .conq-chip').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+  });
+});
+
+function cycleConquistaPhoto() {
+  conqPhotoIdx = (conqPhotoIdx + 1) % conqPhotos.length;
+  document.getElementById('cf-photo').src = conqPhotos[conqPhotoIdx];
+}
+
+function submitConquista() {
+  const title = document.getElementById('cf-title').value.trim();
+  const event = document.getElementById('cf-event').value.trim();
+  const cat = document.getElementById('cf-cat').value.trim();
+  const date = document.getElementById('cf-date').value.trim();
+  const notes = document.getElementById('cf-notes').value.trim();
+  const activeChip = document.querySelector('#cf-types .conq-chip.on');
+  const tipo = activeChip ? activeChip.dataset.val : title;
+
+  const checks = [
+    ['cf-title', !title],
+    ['cf-event', !event],
+    ['cf-cat', !cat],
+    ['cf-date', !date]
+  ];
+  let firstBad = null;
+  checks.forEach(([id, bad]) => {
+    markInvalid(id, bad);
+    if (bad && !firstBad) firstBad = id;
+  });
+  if (firstBad) {
+    document.getElementById(firstBad).focus();
+    toast('Preencha título, evento, categoria e data!');
+    return;
+  }
+
+  const img = conqPhotos[conqPhotoIdx];
+  const tipoLower = (tipo + ' ' + title).toLowerCase();
+
+  achievements.unshift({
+    title, event, cat, date, img,
+    isPodium: tipoLower.includes('medalha') || tipoLower.includes('troféu') || tipoLower.includes('pódio'),
+    isGold: tipoLower.includes('ouro')
+  });
+  feedPosts.unshift({
+    id: 'c-' + Date.now(),
+    type: 'conquista',
+    author: state.profile.name,
+    avatar: 'assets/avatar-rafaela.png',
+    meta: `${date} | ${event}`,
+    photo: img,
+    gold: true,
+    title,
+    desc: notes,
+    rows: [['Evento', event, false], ['Categoria e Peso', cat, false], ['Tipo', tipo, true]],
+    oss: 0, liked: false, comments: 0, saved: false
+  });
+  openModal('modal-conq-ok');
+}
+
+/* ==================== MAPA & OPEN MAT ==================== */
+function toggleMapFilter(btn) {
+  btn.classList.toggle('on');
+}
+
+function filterMapPins() {
+  const q = document.getElementById('map-search').value.toLowerCase().trim();
+  let visible = 0;
+  document.querySelectorAll('.map-pin').forEach(pin => {
+    const d = dojos[pin.dataset.dojo];
+    const match = !q || d.name.toLowerCase().includes(q) || d.addr.toLowerCase().includes(q);
+    pin.style.display = match ? 'grid' : 'none';
+    if (match) visible++;
+  });
+  document.getElementById('map-count').textContent = `${visible} Open Mat${visible===1?'':'s'} perto de você`;
+}
+
+function openDojoSheet(id) {
+  state.selectedDojo = id;
+  const d = dojos[id];
+  document.querySelectorAll('.map-pin').forEach(p => p.classList.toggle('selected', p.dataset.dojo === id));
+  document.getElementById('ds-name').textContent = d.name;
+  document.getElementById('ds-rating').textContent = d.rating;
+  document.getElementById('ds-dist').textContent = d.dist;
+  document.getElementById('ds-addr').innerHTML = d.addr;
+  document.getElementById('ds-style').textContent = d.style;
+  document.getElementById('dojo-sheet').classList.add('open');
+  document.getElementById('dial').classList.add('hidden');
+}
+
+function closeDojoSheet() {
+  document.getElementById('dojo-sheet').classList.remove('open');
+  document.querySelectorAll('.map-pin').forEach(p => p.classList.remove('selected'));
+  if (state.screen === 'map') document.getElementById('dial').classList.remove('hidden');
+}
+
+function openDojoSchedule() {
+  const d = dojos[state.selectedDojo];
+  const belt = getUserBelt();
+  document.getElementById('sc-name').textContent = d.name;
+  document.getElementById('sc-loc').textContent = d.loc;
+  document.getElementById('sc-profile-pill').textContent = `Seu perfil: ${belt.label}`;
+  document.getElementById('sched-list').innerHTML = dojoSessions.map(s => `
+    <button class="sched-card" onclick="selectSession('${s.id}')">
+      <div class="sched-top">
+        <span class="sched-kind"><span class="${s.kind==='OM'?'badge-om':'badge-n'}">${s.kind}</span>${s.kindLabel}</span>
+        <span class="sched-slots">${s.slots}</span>
+      </div>
+      <div class="sched-main">
+        <div class="sched-left">
+          <div class="belt-bar" style="background:${s.beltColor};${s.beltBorder?'border:1px solid '+s.beltBorder:''}"></div>
+          <div>
+            <b>${s.title}</b>
+            <div class="sched-time"><svg class="i" style="font-size:13px;color:var(--grey)"><use href="#clock"/></svg>${s.time} <span>· ${s.cat}</span></div>
+          </div>
+        </div>
+        <svg class="i" style="font-size:18px;color:var(--grey)"><use href="#chev-right"/></svg>
+      </div>
+    </button>`).join('');
+  goTo('schedule');
+}
+
+function selectSession(id) {
+  const s = dojoSessions.find(x => x.id === id);
+  const belt = getUserBelt();
+  state.selectedSession = s;
+  if (s.allowedBelts.includes(belt.key)) {
+    document.getElementById('mcmp-desc').textContent = `Confirma a inscrição no ${s.title.toUpperCase()} (${s.time})?`;
+    document.getElementById('mcmp-grade').textContent = belt.label;
+    openModal('modal-compat');
+  } else {
+    document.getElementById('minc-desc').textContent = `O ${s.title.toUpperCase()} (${s.time}) é incompatível com a sua faixa (${belt.label.split(' · ')[0]})!`;
+    openModal('modal-incompat');
+  }
+}
+
+function confirmBooking() {
+  const s = state.selectedSession || dojoSessions[2];
+  const d = dojos[state.selectedDojo];
+  closeModal('modal-compat');
+  document.getElementById('mbk-desc').textContent = `${state.profile.handle}, você está inscrita no ${s.title.toUpperCase()} das ${s.time.replace(' - ', ' às ')} no ${d.name === 'DOJO 3F' ? 'Dojo 3F' : d.name}`;
+  document.getElementById('mbk-meta').textContent = `Hoje, 03 nov · ${s.kind==='OM'?'Open Mat':'Treino Normal'} · ${s.cat}`;
+  openModal('modal-booked');
+}
+
+/* ==================== TIMER (INTERATIVO + AUDIO) ==================== */
+const tm = {
+  mode: 'ROLA', gi: 'Gi',
+  roundSec: 300, restSec: 60, rounds: 5, prepSec: 10, gong: true,
+  phase: 'ready', // ready | combat | paused | rest
+  prevActivePhase: 'combat',
+  currentRound: 1,
+  remaining: 300,
+  interval: null
+};
+let cfgDraft = {};
+
+function fmt(sec) {
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function totalMin(rSec, restS, rounds) {
+  return Math.round((rSec * rounds + restS * Math.max(0, rounds - 1)) / 60);
+}
+
+function beep(freq = 660, dur = 0.25) {
+  if (!tm.gong) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.value = freq;
+    g.gain.setValueAtTime(0.18, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + dur);
+  } catch (e) {}
+}
+
+function renderTimer() {
+  const circ = 666;
+  const totalDur = tm.phase === 'rest' ? tm.restSec : tm.roundSec;
+  const ratio = tm.phase === 'ready' ? 1 : (tm.remaining / Math.max(1, totalDur));
+  const ring = document.getElementById('tm-ring');
+  ring.setAttribute('stroke-dashoffset', String(circ * (1 - ratio)));
+  ring.className = 'ring-prog ' + tm.phase;
+
+  const badge = document.getElementById('tm-badge');
+  badge.className = 'state-pill ' + tm.phase;
+  const badgeTxt = { ready:'PRONTO', combat:'COMBATE', paused:'PAUSADO', rest:'DESCANSO' }[tm.phase];
+  document.getElementById('tm-badge-txt').textContent = badgeTxt;
+
+  const clock = document.getElementById('tm-clock');
+  clock.textContent = fmt(tm.remaining);
+  clock.className = 'clock-num' + (tm.phase === 'paused' ? ' paused' : '');
+
+  const tot = totalMin(tm.roundSec, tm.restSec, tm.rounds);
+  if (tm.phase === 'ready') {
+    document.getElementById('tm-sub1').textContent = `${tm.rounds} ROUNDS · ${tot} MIN`;
+    document.getElementById('tm-sub2').textContent = `Preparação: ${tm.prepSec}s · Descanso: ${fmt(tm.restSec)}`;
+    document.getElementById('tm-prog-left').textContent = 'PRONTO PARA COMEÇAR';
+    document.getElementById('tm-prog-right').textContent = `${tm.rounds} rounds`;
+  } else if (tm.phase === 'combat') {
+    document.getElementById('tm-sub1').textContent = `ROUND ${tm.currentRound} DE ${tm.rounds}`;
+    document.getElementById('tm-sub2').textContent = `A seguir: Descanso · ${fmt(tm.restSec)}`;
+    document.getElementById('tm-prog-left').textContent = 'SESSÃO EM ANDAMENTO';
+    document.getElementById('tm-prog-right').textContent = `Total ${tot} min`;
+  } else if (tm.phase === 'paused') {
+    document.getElementById('tm-sub1').textContent = `ROUND ${tm.currentRound} DE ${tm.rounds} · PARADO`;
+    document.getElementById('tm-sub2').textContent = 'Toque em Retomar para continuar';
+    document.getElementById('tm-prog-left').textContent = 'SESSÃO PAUSADA';
+    document.getElementById('tm-prog-right').textContent = `Total ${tot} min`;
+  } else {
+    document.getElementById('tm-sub1').textContent = `ROUND ${tm.currentRound} CONCLUÍDO`;
+    document.getElementById('tm-sub2').textContent = `A seguir: Round ${Math.min(tm.rounds, tm.currentRound+1)} · ${fmt(tm.roundSec)}`;
+    document.getElementById('tm-prog-left').textContent = 'INTERVALO ATIVO';
+    document.getElementById('tm-prog-right').textContent = `Restam ${Math.max(0, tm.rounds - tm.currentRound)} rounds`;
+  }
+
+  let barsHtml = '';
+  for (let i = 1; i <= tm.rounds; i++) {
+    let cls = '';
+    if (tm.phase !== 'ready') {
+      if (i < tm.currentRound) cls = 'done';
+      else if (i === tm.currentRound) cls = tm.phase === 'rest' ? 'done' : 'active';
+      else if (i === tm.currentRound + 1 && tm.phase === 'rest') cls = 'rest';
+    }
+    barsHtml += `<span class="${cls}"></span>`;
+  }
+  document.getElementById('tm-bars').innerHTML = barsHtml;
+
+  const mainBtn = document.getElementById('tm-btn-main');
+  const rightBtn = document.getElementById('tm-btn-right');
+  const resetBtn = document.getElementById('tm-btn-reset');
+  mainBtn.className = 'btn-primary' + (tm.phase === 'rest' ? ' blue' : '');
+  if (tm.phase === 'ready') {
+    mainBtn.innerHTML = '<svg class="i"><use href="#play"/></svg><span>INICIAR TREINO</span>';
+    rightBtn.innerHTML = '<svg class="i"><use href="#sliders"/></svg>';
+    resetBtn.disabled = true;
+  } else if (tm.phase === 'paused') {
+    mainBtn.innerHTML = '<svg class="i"><use href="#play"/></svg><span>RETOMAR</span>';
+    rightBtn.innerHTML = '<svg class="i"><use href="#skip"/></svg>';
+    resetBtn.disabled = false;
+  } else {
+    mainBtn.innerHTML = '<svg class="i"><use href="#pause"/></svg><span>PAUSAR</span>';
+    rightBtn.innerHTML = '<svg class="i"><use href="#skip"/></svg>';
+    resetBtn.disabled = false;
+  }
+
+  document.getElementById('tm-v-rola').textContent = fmt(tm.roundSec);
+  document.getElementById('tm-v-rest').textContent = fmt(tm.restSec);
+  document.getElementById('tm-v-rounds').textContent = tm.rounds + 'x';
+  document.getElementById('tm-p-rola').className = 'param-card' + (tm.phase !== 'rest' ? ' hl-red' : '');
+  document.getElementById('tm-p-rest').className = 'param-card' + (tm.phase === 'rest' ? ' hl-blue' : '');
+  document.getElementById('tm-gong-sw').classList.toggle('on', tm.gong);
+
+  document.getElementById('tm-presets').style.display = tm.phase === 'ready' ? 'grid' : 'none';
+  document.getElementById('tm-finish-btn').style.display = tm.phase === 'ready' ? 'none' : 'flex';
+}
+
+function tickTimer() {
+  if (tm.remaining > 1) {
+    tm.remaining--;
+    if (tm.remaining === 10) beep(880, 0.18);
+    renderTimer();
+  } else {
+    beep(440, 0.5);
+    advancePhase();
+  }
+}
+
+function advancePhase() {
+  if (tm.phase === 'combat') {
+    if (tm.currentRound >= tm.rounds) {
+      finishTimerSession();
+      return;
+    }
+    tm.phase = 'rest';
+    tm.remaining = tm.restSec;
+  } else if (tm.phase === 'rest') {
+    tm.currentRound++;
+    tm.phase = 'combat';
+    tm.remaining = tm.roundSec;
+  }
+  renderTimer();
+}
+
+function toggleTimerMain() {
+  if (tm.phase === 'ready') {
+    tm.phase = 'combat';
+    tm.currentRound = 1;
+    tm.remaining = tm.roundSec;
+    beep(520, 0.35);
+    clearInterval(tm.interval);
+    tm.interval = setInterval(tickTimer, 1000);
+  } else if (tm.phase === 'combat' || tm.phase === 'rest') {
+    tm.prevActivePhase = tm.phase;
+    tm.phase = 'paused';
+    clearInterval(tm.interval);
+  } else if (tm.phase === 'paused') {
+    tm.phase = tm.prevActivePhase || 'combat';
+    clearInterval(tm.interval);
+    tm.interval = setInterval(tickTimer, 1000);
+  }
+  renderTimer();
+}
+
+function timerRightAction() {
+  if (tm.phase === 'ready') openTimerConfig();
+  else {
+    if (tm.phase === 'paused') tm.phase = tm.prevActivePhase || 'combat';
+    advancePhase();
+  }
+}
+
+function resetTimer() {
+  clearInterval(tm.interval);
+  tm.phase = 'ready';
+  tm.currentRound = 1;
+  tm.remaining = tm.roundSec;
+  renderTimer();
+}
+
+function setTimerMode(m, btn) {
+  tm.mode = m;
+  document.querySelectorAll('#tm-modes button').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+function setTimerGi(g, btn) {
+  tm.gi = g;
+  document.querySelectorAll('#tm-gi button').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+function toggleTimerGong() {
+  tm.gong = !tm.gong;
+  renderTimer();
+}
+
+function applyPreset(rSec, restS, rounds, prep, label) {
+  clearInterval(tm.interval);
+  tm.roundSec = rSec; tm.restSec = restS; tm.rounds = rounds; tm.prepSec = prep;
+  tm.phase = 'ready'; tm.currentRound = 1; tm.remaining = rSec;
+  document.querySelectorAll('#tm-presets .preset-btn').forEach(b => b.classList.toggle('on', b.textContent.trim() === label));
+  renderTimer();
+}
+
+function openTimerConfig() {
+  cfgDraft = { roundSec: tm.roundSec, restSec: tm.restSec, rounds: tm.rounds, prepSec: tm.prepSec };
+  document.getElementById('cfg-gong').classList.toggle('on', tm.gong);
+  renderCfgDraft();
+  goTo('timer-config');
+}
+
+function setDraftPreset(rSec, restS, rounds, prep, btn) {
+  cfgDraft = { roundSec: rSec, restSec: restS, rounds, prepSec: prep };
+  document.querySelectorAll('#cfg-presets .preset-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  renderCfgDraft();
+}
+
+function stepCfg(key, delta) {
+  const limits = { roundSec: [30, 900], restSec: [15, 300], rounds: [1, 15], prepSec: [0, 60] };
+  const [mn, mx] = limits[key];
+  cfgDraft[key] = Math.max(mn, Math.min(mx, cfgDraft[key] + delta));
+  renderCfgDraft();
+}
+
+function renderCfgDraft() {
+  document.getElementById('cfg-round').textContent = fmt(cfgDraft.roundSec);
+  document.getElementById('cfg-rest').textContent = fmt(cfgDraft.restSec);
+  document.getElementById('cfg-rounds').textContent = cfgDraft.rounds + 'x';
+  document.getElementById('cfg-prep').textContent = cfgDraft.prepSec + 's';
+  document.getElementById('cfg-est').textContent = `${totalMin(cfgDraft.roundSec, cfgDraft.restSec, cfgDraft.rounds)} min · ${cfgDraft.rounds} rounds`;
+}
+
+function applyTimerConfig() {
+  clearInterval(tm.interval);
+  tm.roundSec = cfgDraft.roundSec;
+  tm.restSec = cfgDraft.restSec;
+  tm.rounds = cfgDraft.rounds;
+  tm.prepSec = cfgDraft.prepSec;
+  tm.gong = document.getElementById('cfg-gong').classList.contains('on');
+  tm.phase = 'ready';
+  tm.currentRound = 1;
+  tm.remaining = tm.roundSec;
+  renderTimer();
+  goTo('timer');
+  toast('Configuração aplicada!');
+}
+
+function finishTimerSession() {
+  clearInterval(tm.interval);
+  const tot = totalMin(tm.roundSec, tm.restSec, tm.rounds);
+  const combatMin = Math.round((tm.roundSec * tm.rounds) / 60);
+  document.getElementById('td-gi').textContent = tm.gi;
+  document.getElementById('td-mode').textContent = `${tm.mode} · ${tm.rounds} ROUNDS`;
+  document.getElementById('td-total').textContent = `${String(tot).padStart(2,'0')}:00`;
+  document.getElementById('td-rounds').textContent = `${tm.rounds}/${tm.rounds}`;
+  document.getElementById('td-combat').textContent = `${combatMin} min`;
+  document.getElementById('td-bars').innerHTML = Array(tm.rounds).fill('<span class="active"></span>').join('');
+  goTo('timer-done');
+}
+
+function postFromTimer() {
+  const tot = totalMin(tm.roundSec, tm.restSec, tm.rounds);
+  const combatMin = Math.round((tm.roundSec * tm.rounds) / 60);
+  const dt = nowDateTime();
+  state.selectedPhoto = 'assets/treino.png';
+  state.postDraftInitialized = true;
+  document.getElementById('pf-photo').src = state.selectedPhoto;
+  document.getElementById('pf-title').value = `Treino de ${tm.mode} (${tm.gi}) · ${tm.rounds} rounds`;
+  document.getElementById('pf-desc').value = `${tm.rounds} rounds de ${fmt(tm.roundSec)} com ${fmt(tm.restSec)} de descanso (${tm.gi}). Tempo total: ${tot} min (${combatMin} min de combate efetivo). OSS!`;
+  document.getElementById('pf-date').value = dt.date;
+  document.getElementById('pf-time').value = dt.time;
+  document.getElementById('pf-academy').value = '';
+  ['pf-title', 'pf-date', 'pf-time', 'pf-academy'].forEach(clearInvalid);
+  goTo('post-form');
+}
+
+function restartFromDone() {
+  resetTimer();
+  goTo('timer');
+}
+
+/* ==================== INIT ==================== */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    toggleDial(false);
+    document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+  }
+});
+
+renderFeed();
+renderPicker();
+renderTimer();
+</script>
+</body>
+</html>
